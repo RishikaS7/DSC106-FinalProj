@@ -791,10 +791,7 @@
     <div class="figure">
       <div class="fig-card" id="map-card">
         <p class="fig-title">The marine layer by the hour</p>
-        <p class="fig-sub">Drag the hour slider or press play. Keep <b>June average</b> to see how often each spot was
-          cloudy
-          at that hour, or switch to <b>Single day</b> and pick a date to see one real morning. Hover the map to read any
-          location.</p>
+        <p class="fig-sub">Hover the map to read any location.</p>
         <div class="controls">
           <button class="play" id="play" aria-label="Play animation">▶</button>
           <span class="time-readout" id="time-readout">6 AM</span>
@@ -826,18 +823,15 @@
         <div class="explorer">
           <div class="ex-left">
             <div class="map-wrap"><canvas id="map"></canvas><svg id="map-overlay"></svg></div>
-            <div class="map-key"><span>Clear</span><span class="ramp"></span><span id="key-right">Cloudy on every June day
-                at this hour</span></div>
+            <div class="map-key"><span>Clear</span><span class="ramp"></span><span id="key-right">Cloudy</span></div>
           </div>
           <div class="ex-right">
-        <p class="caption" id="caption"></p>
         <div class="chart-head">
           <span class="chart-badge" id="chart-badge">June average</span>
-          <span class="chart-title" id="chart-title">Share of each city's coast under cloud, averaged over all 30 days</span>
         </div>
         <div class="legend">
-          <span style="--c: var(--sf)">San Francisco coast</span>
-          <span style="--c: var(--sd)">San Diego coast</span>
+          <span style="--c: var(--sf)">San Francisco</span>
+          <span style="--c: var(--sd)">San Diego</span>
           <span id="avg-legend" style="--c: transparent; display:none">- - - June average</span>
         </div>
         <svg id="box-chart"></svg>
@@ -845,10 +839,9 @@
         </div>
         <p id="error" role="alert"></p>
       </div>
-      <p class="fig-note">Source: NOAA GOES-18 ABI Level-2 Clear Sky Mask, one scan per hour, June 2025, regridded to
-        0.03° (~3 km) and
-        lightly smoothed for display; percentages use the unsmoothed pixels.
-        Boxes mark the coastal land we measure for each city. Times are Pacific Daylight Time.</p>
+      <p class="fig-note">Source: NOAA GOES-18 ABI Level-2 Clear Sky Mask, one scan per hour, June 2025, regridded to 0.03° (~3 km) and 
+        lightly smoothed for display; percentages use the unsmoothed pixels. Boxes mark the coastal land we measure for each city. Times are Pacific Daylight Time.
+      </p>
     </div>
 
     <div class="prose">
@@ -857,18 +850,14 @@
         which is where most people live.</p>
       <p>On an <button class="go" data-day="avg" data-slot="8">average June morning at 6 AM</button>, only about a
         quarter to a third of each city's coast is cloudy, but single days can vary a lot more. On
-        <button class="go" data-day="14" data-slot="8">June 14 at 6 AM,</button> clouds covered 91% of
-        <span class="sd-text">San Diego</span>'s coast and 58% of <span class="sf-text">San Francisco</span>'s,
+        <button class="go" data-day="14" data-slot="8">June 14 at 6 AM,</button> clouds covered 91% of San Diego's coast and 58% of San Francisco's,
         <button class="go" data-day="14" data-slot="9">but an hour later</button>, San Francisco's coast was completely
         clear while San Diego's was still mostly cloudy.</p>
-      <p>If you select June average on the line chart next to the map, <span class="sd-text">San Diego</span> stays a
-        few points cloudier than <span class="sf-text">San Francisco</span> at every hour from sunrise to noon, so the
+      <p>If you select June average on the line chart next to the map, San Diego stays a
+        few points cloudier than San Francisco at every hour from sunrise to noon, so the
         gloom is actually worse in San Diego than in the Bay Area.</p>
       <p class="aside-note">One thing to note is that the shaded hours before sunrise (about 5:45 AM) are less reliable since the
-        satellite can't use visible light at night causing the fog to look very similar to the ocean. Those readings
-        end up jumping around more than the clouds probably do. You can see the difference by comparing
-        <button class="go" data-day="avg" data-slot="3">1 AM</button> with
-        <button class="go" data-day="avg" data-slot="11">9 AM</button>.</p>
+        satellite can't use visible light at night causing the fog to look very similar to the ocean.</p>
     </div>
   </section>
 
@@ -1205,7 +1194,7 @@
             const r = Math.round((lat0 - la) / step), c = Math.round((lo - lon0) / step);
             if (r < 0 || r >= R || c < 0 || c >= C) return hideTip();
             const v = valueAt(state.mode, state.slot, r * C + c);
-            showTip(e, `<div class="t">${la.toFixed(2)}°N, ${Math.abs(lo).toFixed(2)}°W · ${slotLabel(state.slot)}</div>` +
+            showTip(e, `<div class="t">${slotLabel(state.slot)}</div>` +
               (state.mode === "avg"
                 ? `Cloudy on <b>${Math.round(v * DAYS.length)}</b> of ${DAYS.length} June days at this hour`
                 : (Number.isNaN(v) ? "No scan" : v ? "<b>Cloudy</b>" : "<b>Clear</b>")));
@@ -1234,7 +1223,7 @@
         }
 
         // ---- linked chart ----
-        const CW = 460, CH = 330, m = { top: 22, right: 40, bottom: 40, left: 40 };
+        const CW = 460, CH = 410, m = { top: 26, right: 40, bottom: 44, left: 40 };
         const svg = d3.select("#box-chart").attr("viewBox", `0 0 ${CW} ${CH}`);
         const x = d3.scaleLinear().domain([0, 14]).range([m.left, CW - m.right]);
         const y = d3.scaleLinear().domain([0, 100]).range([CH - m.bottom, m.top]);
@@ -1242,7 +1231,7 @@
           .attr("height", CH - m.top - m.bottom).attr("fill", "var(--night)");
         svg.append("text").attr("class", "note-label").attr("x", x(0) + 6).attr("y", m.top + 13)
           .text("Night · less reliable");
-        svg.append("text").attr("class", "note-label").attr("x", x(SUNRISE_SLOT) + 5).attr("y", m.top + 13).text("☀ 5:45");
+        svg.append("text").attr("class", "axis-label").attr("x", 0).attr("y", 10).text("% of coast cloudy");
         svg.append("g").attr("class", "grid").attr("transform", `translate(${m.left},0)`)
           .call(d3.axisLeft(y).tickValues([0, 25, 50, 75, 100]).tickSize(-(CW - m.left - m.right)).tickFormat(""));
         svg.append("g").attr("class", "axis").attr("transform", `translate(${m.left},0)`)
@@ -1288,16 +1277,6 @@
           d3.select("#avg-legend").style("display", state.mode === "avg" ? "none" : null);
           const isAvg = state.mode === "avg";
           d3.select("#chart-badge").classed("day", !isAvg).text(isAvg ? "June average" : fmtDay(state.mode));
-          d3.select("#chart-title").text(isAvg
-            ? "Share of each city's coast under cloud, averaged over all 30 days"
-            : `Share of each city's coast under cloud that day · dashed = June average`);
-
-          const [sf, sd] = cur.map(s => s.values[state.slot].pct);
-          const when = state.mode === "avg" ? "averaged over June" : `on June ${state.mode}`;
-          d3.select("#caption").html(sf == null ? `No scan available at ${slotLabel(state.slot)} ${when}.` :
-            `At <b>${slotLabel(state.slot)}</b>, ${when}: <b class="sf">${Math.round(sf)}%</b> of San Francisco's coastal land ` +
-            `and <b class="sd">${Math.round(sd)}%</b> of San Diego's was under cloud.` +
-            (state.slot < SUNRISE_SLOT ? " <span style='color:var(--muted)'>(night-time reading, lower confidence)</span>" : ""));
         }
 
         const setSlotFromPointer = function (e) {
@@ -1388,7 +1367,7 @@
           slider.property("value", state.slot);
           d3.select("#time-readout").text(slotLabel(state.slot));
           updateDayPicker();
-          d3.select("#key-right").text(state.mode === "avg" ? "Cloudy on every June day at this hour" : "Cloudy");
+          d3.select("#key-right").text(state.mode === "avg" ? "Cloudy every day" : "Cloudy");
           renderMap(); updateChart();
         }
         setState({});
