@@ -183,9 +183,19 @@
     }
 
     /* smaller "keep in mind" note set off from the main prose */
-    p.aside-note { font-family: var(--sans); font-size: 14.5px; line-height: 1.6; color: var(--ink2);
-                   border-left: 3px solid var(--axis); padding: 2px 0 2px 14px; margin-top: 28px; }
-    p.aside-note strong { color: var(--ink); }
+    p.aside-note {
+      font-family: var(--sans);
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--ink2);
+      border-left: 3px solid var(--axis);
+      padding: 2px 0 2px 14px;
+      margin-top: 28px;
+    }
+
+    p.aside-note strong {
+      color: var(--ink);
+    }
 
     /* inline links that drive the visualization */
     button.go {
@@ -260,8 +270,15 @@
       white-space: nowrap;
     }
 
-    .chart-badge.day { background: var(--sd); }
-    .chart-title { font-size: 15px; font-weight: 600; color: var(--ink); }
+    .chart-badge.day {
+      background: var(--sd);
+    }
+
+    .chart-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
 
     .legend {
       display: flex;
@@ -410,7 +427,9 @@
       transition: opacity .15s;
     }
 
-    .stepper.inactive { opacity: .55; }
+    .stepper.inactive {
+      opacity: .55;
+    }
 
     .step {
       border: 0;
@@ -423,8 +442,14 @@
       border-radius: 999px;
     }
 
-    .step:hover:not(:disabled) { background: #f3f1eb; }
-    .step:disabled { opacity: .25; cursor: default; }
+    .step:hover:not(:disabled) {
+      background: #f3f1eb;
+    }
+
+    .step:disabled {
+      opacity: .25;
+      cursor: default;
+    }
 
     .date-btn {
       display: inline-flex;
@@ -446,11 +471,26 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .date-btn:hover { background: #f8f7f3; }
-    .date-btn svg { flex: none; width: 15px; height: 15px; overflow: hidden; color: var(--muted); }
-    .date-btn span { white-space: nowrap; }
+    .date-btn:hover {
+      background: #f8f7f3;
+    }
 
-    .seg button:focus-visible, .step:focus-visible, .date-btn:focus-visible, .cal-day:focus-visible {
+    .date-btn svg {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      overflow: hidden;
+      color: var(--muted);
+    }
+
+    .date-btn span {
+      white-space: nowrap;
+    }
+
+    .seg button:focus-visible,
+    .step:focus-visible,
+    .date-btn:focus-visible,
+    .cal-day:focus-visible {
       outline: 2px solid var(--sf);
       outline-offset: 2px;
     }
@@ -469,8 +509,16 @@
       width: 290px;
     }
 
-    .cal[hidden] { display: none; }
-    .cal-title { font-weight: 700; font-size: 14px; margin: 0 0 10px; text-align: center; }
+    .cal[hidden] {
+      display: none;
+    }
+
+    .cal-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin: 0 0 10px;
+      text-align: center;
+    }
 
     .cal-grid {
       display: grid;
@@ -478,7 +526,12 @@
       gap: 4px;
     }
 
-    .cal-dow { font-size: 11px; color: var(--muted); text-align: center; padding-bottom: 2px; }
+    .cal-dow {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      padding-bottom: 2px;
+    }
 
     .cal-day {
       aspect-ratio: 1;
@@ -492,8 +545,13 @@
       transition: transform .1s;
     }
 
-    .cal-day:hover { transform: scale(1.08); }
-    .cal-day[aria-pressed=true] { box-shadow: 0 0 0 2px var(--ink); }
+    .cal-day:hover {
+      transform: scale(1.08);
+    }
+
+    .cal-day[aria-pressed=true] {
+      box-shadow: 0 0 0 2px var(--ink);
+    }
 
     .cal-key {
       display: flex;
@@ -505,11 +563,17 @@
       margin-top: 12px;
     }
 
-    .cal-key .ramp { width: 70px; height: 8px; border-radius: 3px; }
+    .cal-key .ramp {
+      width: 70px;
+      height: 8px;
+      border-radius: 3px;
+    }
 
 
     /* map (left) + caption & linked chart (right), so both fit in one view */
-    #view-from-space .figure { max-width: 1100px; }
+    #view-from-space .figure {
+      max-width: 1100px;
+    }
 
     .explorer {
       display: grid;
@@ -518,12 +582,24 @@
       align-items: start;
     }
 
-    .ex-right .caption { margin-top: 0; }
-    .ex-right .chart-head { border-top: 0; padding-top: 0; margin-top: 4px; }
-    .ex-right .chart-title { font-size: 14px; }
+    .ex-right .caption {
+      margin-top: 0;
+    }
+
+    .ex-right .chart-head {
+      border-top: 0;
+      padding-top: 0;
+      margin-top: 4px;
+    }
+
+    .ex-right .chart-title {
+      font-size: 14px;
+    }
 
     @media (max-width: 780px) {
-      .explorer { grid-template-columns: 1fr; }
+      .explorer {
+        grid-template-columns: 1fr;
+      }
     }
 
     .map-wrap {
@@ -762,15 +838,24 @@
     <p class="kicker">DSC 106 · An explorable explanation</p>
     <h1>Who Gets the Sun First?</h1>
     <p class="dek">Every June, low cloud covers the California coast in the mornings.
-      We tracked it hour by hour with satellite data to see whether San Francisco or San Diego gets more "June Gloom."</p>
+      We tracked it hour by hour with satellite data to see whether San Francisco or San Diego gets more "June Gloom."
+    </p>
     <p class="byline">By <b>Rishika Sahu</b>, <b>Natalie Wu</b>, <b>Marcus de Ramos</b> and <b>Yagnasri Chilukuri</b>
     </p>
   </header>
 
   <div class="prose">
-    <p class="lead">Coastal California is often overcast on June mornings, even though many visitors expect sunshine. Locals call this pattern <em>June Gloom.</em>
-      It is usually linked to Northern California and the fog that moves in under the Golden Gate Bridge, but San Diego residents report mornings that are just
-      as gray. This analysis compares how much of June each city spends under cloud and when each one typically clears.</p>
+    <<<<<<< HEAD <p class="lead">Coastal California is often overcast on June mornings, even though many visitors expect
+      sunshine. Locals call this pattern <em>June Gloom.</em>
+      It is usually linked to Northern California and the fog that moves in under the Golden Gate Bridge, but San Diego
+      residents report mornings that are just
+      =======
+      <p class="lead">Coastal California is usually overcast on June mornings with a pattern called <em>June Gloom.</em>
+        It is usually linked to Northern California and the fog that rolls in under the Golden Gate Bridge, but San
+        Diego residents have also reported mornings that are just
+        >>>>>>> 472585a662887b2d2aad774816c1715b74661277
+        as gray. This analysis compares how much of June each city spends under cloud and when each one typically
+        clears.</p>
   </div>
 
   <!-- =====================================================================
@@ -780,21 +865,22 @@
     <div class="prose">
       <div class="part-head"><span class="num">01</span><span class="label">The view from space</span></div>
       <h3>Understanding the Marine Layer</h3>
-      <p> The gloom, more technically known as the <em>marine layer</em>, is created when cold ocean water cools the air above and a warmer layer higher up 
-        traps that air near the surface. This makes a flat sheet of low cloud called stratus that can stretch hundreds of miles out to sea.</p>
-    
-      <p>NOAA's GOES-18 satellite takes images of the West Coast every few minutes and marks each 2 km pixel as cloudy or clear.
-        There is one scan for every hour in June 2025 from 10 PM to noon the next day. Press play to see where the cloud is.
+      <p> The gloom, more technically known as the <em>marine layer</em>, is created when cold ocean water cools the air
+        above and a warmer layer higher up
+        traps that air near the surface. This makes a flat sheet of low cloud called stratus that can stretch hundreds
+        of miles out to sea.</p>
+
+      <p>NOAA's GOES-18 satellite takes images of the West Coast every few minutes and marks each 2 km pixel as cloudy
+        or clear.
+        There is one scan for every hour in June 2025 from 10 PM to noon the next day. Press play to see where the cloud
+        is.
       </p>
     </div>
 
     <div class="figure">
       <div class="fig-card" id="map-card">
         <p class="fig-title">The marine layer by the hour</p>
-        <p class="fig-sub">Drag the hour slider or press play. Keep <b>June average</b> to see how often each spot was
-          cloudy
-          at that hour, or switch to <b>Single day</b> and pick a date to see one real morning. Hover the map to read any
-          location.</p>
+        <p class="fig-sub">Hover the map to read any location.</p>
         <div class="controls">
           <button class="play" id="play" aria-label="Play animation">▶</button>
           <span class="time-readout" id="time-readout">6 AM</span>
@@ -819,36 +905,35 @@
             <div class="cal" id="cal" role="dialog" aria-label="Choose a day in June 2025" hidden>
               <p class="cal-title">June 2025</p>
               <div class="cal-grid" id="cal-grid"></div>
-              <div class="cal-key"><span>Clear morning</span><span class="ramp" id="cal-ramp"></span><span>Gloomy</span></div>
+              <div class="cal-key"><span>Clear morning</span><span class="ramp" id="cal-ramp"></span><span>Gloomy</span>
+              </div>
             </div>
           </div>
         </div>
         <div class="explorer">
           <div class="ex-left">
             <div class="map-wrap"><canvas id="map"></canvas><svg id="map-overlay"></svg></div>
-            <div class="map-key"><span>Clear</span><span class="ramp"></span><span id="key-right">Cloudy on every June day
-                at this hour</span></div>
+            <div class="map-key"><span>Clear</span><span class="ramp"></span><span id="key-right">Cloudy</span></div>
           </div>
           <div class="ex-right">
-        <p class="caption" id="caption"></p>
-        <div class="chart-head">
-          <span class="chart-badge" id="chart-badge">June average</span>
-          <span class="chart-title" id="chart-title">Share of each city's coast under cloud, averaged over all 30 days</span>
-        </div>
-        <div class="legend">
-          <span style="--c: var(--sf)">San Francisco coast</span>
-          <span style="--c: var(--sd)">San Diego coast</span>
-          <span id="avg-legend" style="--c: transparent; display:none">- - - June average</span>
-        </div>
-        <svg id="box-chart"></svg>
+            <div class="chart-head">
+              <span class="chart-badge" id="chart-badge">June average</span>
+            </div>
+            <div class="legend">
+              <span style="--c: var(--sf)">San Francisco</span>
+              <span style="--c: var(--sd)">San Diego</span>
+              <span id="avg-legend" style="--c: transparent; display:none">- - - June average</span>
+            </div>
+            <svg id="box-chart"></svg>
           </div>
         </div>
         <p id="error" role="alert"></p>
       </div>
       <p class="fig-note">Source: NOAA GOES-18 ABI Level-2 Clear Sky Mask, one scan per hour, June 2025, regridded to
         0.03° (~3 km) and
-        lightly smoothed for display; percentages use the unsmoothed pixels.
-        Boxes mark the coastal land we measure for each city. Times are Pacific Daylight Time.</p>
+        lightly smoothed for display; percentages use the unsmoothed pixels. Boxes mark the coastal land we measure for
+        each city. Times are Pacific Daylight Time.
+      </p>
     </div>
 
     <div class="prose">
@@ -856,19 +941,18 @@
         marine layer gets blocked by coastal mountains. So most of the changes happen in a thin strip along the coast,
         which is where most people live.</p>
       <p>On an <button class="go" data-day="avg" data-slot="8">average June morning at 6 AM</button>, only about a
-        quarter to a third of each city's coast is cloudy, but single days can vary a lot more. On
-        <button class="go" data-day="14" data-slot="8">June 14 at 6 AM,</button> clouds covered 91% of
-        <span class="sd-text">San Diego</span>'s coast and 58% of <span class="sf-text">San Francisco</span>'s,
+        quarter to a third of each city's coast is cloudy, but single days can vary a lot more. For examople,on
+        <button class="go" data-day="14" data-slot="8">June 14 at 6 AM,</button> clouds covered 91% of San Diego's coast
+        and 58% of San Francisco's,
         <button class="go" data-day="14" data-slot="9">but an hour later</button>, San Francisco's coast was completely
-        clear while San Diego's was still mostly cloudy.</p>
-      <p>If you select June average on the line chart next to the map, <span class="sd-text">San Diego</span> stays a
-        few points cloudier than <span class="sf-text">San Francisco</span> at every hour from sunrise to noon, so the
+        clear while San Diego's was still mostly cloudy.
+      </p>
+      <p>If you select June average on the line chart next to the map, San Diego stays a
+        few points cloudier than San Francisco at every hour from sunrise to noon, so the
         gloom is actually worse in San Diego than in the Bay Area.</p>
-      <p class="aside-note">One thing to note is that the shaded hours before sunrise (about 5:45 AM) are less reliable since the
-        satellite can't use visible light at night causing the fog to look very similar to the ocean. Those readings
-        end up jumping around more than the clouds probably do. You can see the difference by comparing
-        <button class="go" data-day="avg" data-slot="3">1 AM</button> with
-        <button class="go" data-day="avg" data-slot="11">9 AM</button>.</p>
+      <p class="aside-note">One thing to note is that the shaded hours before sunrise (about 5:45 AM) are less reliable
+        since the
+        satellite can't use visible light at night causing the fog to look very similar to the ocean.</p>
     </div>
   </section>
 
@@ -932,7 +1016,9 @@
       <div class="part-head"><span class="num">03</span><span class="label">Day by day</span></div>
       <h3>Which city is actually cloudier day to day?</h3>
       <p>We’ve looked at when the sun first comes out. Now let’s compare the two cities on each morning in June.</p>
-    <p>At noon, San Francisco had more cloud cover than San Diego on 18 of the 30 days. However, on some days when San Diego was cloudier, the difference was much larger. Those days brought San Diego’s average cloud cover at noon to 21.4%, slightly above San Francisco’s 20.7%.</p>
+      <p>At noon, San Francisco had more cloud cover than San Diego on 18 of the 30 days. However, on some days when San
+        Diego was cloudier, the difference was much larger. Those days brought San Diego’s average cloud cover at noon
+        to 21.4%, slightly above San Francisco’s 20.7%.</p>
       <p>Press play or move the slider to compare the cities from 6 AM to noon. Each bar represents one day. Blue means
         San Francisco was cloudier, and orange means San Diego was cloudier. Longer bars show bigger differences. Hover
         over a day to see the cloud cover for both cities.</p>
@@ -940,7 +1026,8 @@
     <div class="figure">
       <div class="fig-card">
         <p class="fig-title">Which city is cloudier on each day?</p>
-        <p class="fig-sub">Press play or move the slider to compare 6 AM–noon PDT. Hover, tap, or focus a day for exact values.</p>
+        <p class="fig-sub">Press play or move the slider to compare 6 AM–noon PDT. Hover, tap, or focus a day for exact
+          values.</p>
         <div class="marcus-key" aria-label="Chart legend"><span style="--key:#2a78d6">SF cloudier</span><span
             style="--key:#eb6834">SD cloudier</span><span class="marcus-tie" style="--key:#65717a">Dot at zero =
             tie</span></div>
@@ -1016,11 +1103,16 @@
 
       <h3>What will be most challenging to design, and why?</h3>
       <p class="who">Rishika · The view from space</p>
-      <p>The hardest part has been making the map easy to use. Picking a day took several tries: first a row of 30 buttons,
-        then a draggable chart, then a dropdown, and none of them felt right. I ended up with a "June average / Single day"
-        toggle and a small calendar where each date is shaded by how cloudy that morning was. Readers also couldn't always
-        tell which view they were looking at, so I added a label to the chart that changes with the selection. The map and
-        chart felt disconnected when one was above the other, so I put them side by side and added live percentages next to
+      <p>The hardest part has been making the map easy to use. Picking a day took several tries: first a row of 30
+        buttons,
+        then a draggable chart, then a dropdown, and none of them felt right. I ended up with a "June average / Single
+        day"
+        toggle and a small calendar where each date is shaded by how cloudy that morning was. Readers also couldn't
+        always
+        tell which view they were looking at, so I added a label to the chart that changes with the selection. The map
+        and
+        chart felt disconnected when one was above the other, so I put them side by side and added live percentages next
+        to
         the chart's dots that match the map.</p>
       <p class="who">Natalie · First sun</p>
       <p>The hardest part is that "first sun" is not something the satellite measures directly. We have to define it
@@ -1205,7 +1297,7 @@
             const r = Math.round((lat0 - la) / step), c = Math.round((lo - lon0) / step);
             if (r < 0 || r >= R || c < 0 || c >= C) return hideTip();
             const v = valueAt(state.mode, state.slot, r * C + c);
-            showTip(e, `<div class="t">${la.toFixed(2)}°N, ${Math.abs(lo).toFixed(2)}°W · ${slotLabel(state.slot)}</div>` +
+            showTip(e, `<div class="t">${slotLabel(state.slot)}</div>` +
               (state.mode === "avg"
                 ? `Cloudy on <b>${Math.round(v * DAYS.length)}</b> of ${DAYS.length} June days at this hour`
                 : (Number.isNaN(v) ? "No scan" : v ? "<b>Cloudy</b>" : "<b>Clear</b>")));
@@ -1234,7 +1326,7 @@
         }
 
         // ---- linked chart ----
-        const CW = 460, CH = 330, m = { top: 22, right: 40, bottom: 40, left: 40 };
+        const CW = 460, CH = 410, m = { top: 26, right: 40, bottom: 44, left: 40 };
         const svg = d3.select("#box-chart").attr("viewBox", `0 0 ${CW} ${CH}`);
         const x = d3.scaleLinear().domain([0, 14]).range([m.left, CW - m.right]);
         const y = d3.scaleLinear().domain([0, 100]).range([CH - m.bottom, m.top]);
@@ -1242,7 +1334,7 @@
           .attr("height", CH - m.top - m.bottom).attr("fill", "var(--night)");
         svg.append("text").attr("class", "note-label").attr("x", x(0) + 6).attr("y", m.top + 13)
           .text("Night · less reliable");
-        svg.append("text").attr("class", "note-label").attr("x", x(SUNRISE_SLOT) + 5).attr("y", m.top + 13).text("☀ 5:45");
+        svg.append("text").attr("class", "axis-label").attr("x", 0).attr("y", 10).text("% of coast cloudy");
         svg.append("g").attr("class", "grid").attr("transform", `translate(${m.left},0)`)
           .call(d3.axisLeft(y).tickValues([0, 25, 50, 75, 100]).tickSize(-(CW - m.left - m.right)).tickFormat(""));
         svg.append("g").attr("class", "axis").attr("transform", `translate(${m.left},0)`)
@@ -1288,16 +1380,6 @@
           d3.select("#avg-legend").style("display", state.mode === "avg" ? "none" : null);
           const isAvg = state.mode === "avg";
           d3.select("#chart-badge").classed("day", !isAvg).text(isAvg ? "June average" : fmtDay(state.mode));
-          d3.select("#chart-title").text(isAvg
-            ? "Share of each city's coast under cloud, averaged over all 30 days"
-            : `Share of each city's coast under cloud that day · dashed = June average`);
-
-          const [sf, sd] = cur.map(s => s.values[state.slot].pct);
-          const when = state.mode === "avg" ? "averaged over June" : `on June ${state.mode}`;
-          d3.select("#caption").html(sf == null ? `No scan available at ${slotLabel(state.slot)} ${when}.` :
-            `At <b>${slotLabel(state.slot)}</b>, ${when}: <b class="sf">${Math.round(sf)}%</b> of San Francisco's coastal land ` +
-            `and <b class="sd">${Math.round(sd)}%</b> of San Diego's was under cloud.` +
-            (state.slot < SUNRISE_SLOT ? " <span style='color:var(--muted)'>(night-time reading, lower confidence)</span>" : ""));
         }
 
         const setSlotFromPointer = function (e) {
@@ -1338,8 +1420,10 @@
           .on("mouseleave", hideTip)
           .on("click", (e, d) => { hideTip(); closeCal(); stop(); setState({ mode: d.day }); });
 
-        function openCal() { cal.attr("hidden", null); dateBtn.attr("aria-expanded", "true");
-          (cal.select(".cal-day[aria-pressed=true]").node() || calDays.node()).focus(); }
+        function openCal() {
+          cal.attr("hidden", null); dateBtn.attr("aria-expanded", "true");
+          (cal.select(".cal-day[aria-pressed=true]").node() || calDays.node()).focus();
+        }
         function closeCal() { cal.attr("hidden", ""); dateBtn.attr("aria-expanded", "false"); }
         dateBtn.on("click", () => cal.attr("hidden") === null ? closeCal() : openCal());
         document.addEventListener("click", e => { if (!e.target.closest("#stepper")) closeCal(); });
@@ -1388,7 +1472,7 @@
           slider.property("value", state.slot);
           d3.select("#time-readout").text(slotLabel(state.slot));
           updateDayPicker();
-          d3.select("#key-right").text(state.mode === "avg" ? "Cloudy on every June day at this hour" : "Cloudy");
+          d3.select("#key-right").text(state.mode === "avg" ? "Cloudy every day" : "Cloudy");
           renderMap(); updateChart();
         }
         setState({});
