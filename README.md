@@ -2,10 +2,7 @@
 
 **An explorable explanation of California's "June Gloom," San Francisco vs. San Diego**
 
-Every June, a deck of low cloud called the *marine layer* parks off the California coast and creeps ashore
-overnight. The usual story says it's a Bay Area problem, but San Diegans swear their mornings are just as gray.
-We used hourly GOES-18 satellite scans from June 2025 to watch the marine layer move, hour by hour, and to find out
-which city actually spends more of June under cloud.
+Every June, low cloud covers the California coast in the mornings known as the *marine layer*. We tracked it hour by hour with satellite data to see whether San Francisco or San Diego gets more "June Gloom."
 
 🔗 **Live site:** [rishikas7.github.io/DSC106-FinalProj](https://rishikas7.github.io/DSC106-FinalProj/)
 
