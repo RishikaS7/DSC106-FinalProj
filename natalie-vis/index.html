@@ -24,6 +24,14 @@
         .lede {
             max-width: 66ch;
         }
+
+        .threshold-note {
+            max-width: 66ch;
+            font-size: 0.9rem;
+            color: #596174;
+            margin-top: -0.3rem;
+            margin-bottom: 1.2rem;
+        }
     </style>
 </head>
 
@@ -31,10 +39,20 @@
 
     <section id="first-sun-section">
         <h2>When does the coast finally see the sun?</h2>
-        <p class="lede">An average cloud map hides the thing you actually care about: when to go outside. Here every
-            spot is colored by the hour the sun likely breaks through. Slide through every day of June to compare the
-            two coasts, switch to the June average to change what counts as sunny, or hover a spot to see its morning.
+        <p class="lede">
+            An average cloud map hides the thing you actually care about: when to go outside.
+            Here, each spot is colored by the hour it first meets the sunny threshold.
+            Use the time slider to compare the two coasts, switch between individual days
+            and the June average, or hover over a spot to see its morning cloud conditions.
         </p>
+
+        <p class="threshold-note">
+            <strong>How is first sun defined?</strong>
+            First sun is the estimated time when the chance of cloud cover first drops to 50% or below. In June average
+            mode, this is calculated using the average cloud chance across June. In Single day mode, it uses that day's
+            cloud chance. A location reaching this threshold does not necessarily mean the sky is completely clear.
+        </p>
+
         <div id="first-sun"></div>
     </section>
 

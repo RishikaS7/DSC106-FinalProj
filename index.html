@@ -956,21 +956,25 @@
   <section id="part-2">
     <div class="prose">
       <div class="part-head"><span class="num">02</span><span class="label">First sun</span></div>
-      <h3>When does the coast finally see the sun?</h3>
-      <p>Part 1 showed how cloudy each coast is at a given hour. But an average cloud map hides the thing you
-        actually care about: when to go outside. So we flip the question. Instead of asking how cloudy it is at 8 AM,
-        we ask when each spot first becomes sunny, and color it by that hour, from warm yellow for early to deep indigo
-        for late.</p>
-      <p>"Sunny" is a judgment call, so the map lets you change it. Start with
-        <button class="go" data-fs-day="14">June 14</button>, the morning a swirl of cloud buried San Diego, then slide
+      <h3>When does the coast actually see the sun?</h3>
+      <p>Part 1 showed how cloud coverage changes across each coast throughout the day. But an average cloud map doesn't
+        tell you when the sun actually comes out. So, this next visualization shifts the focus onto when an area first
+        becomes sunny. Each location is gray until the sun appears. As the sun appears, the map begins to color a light
+        yellow before progressing into a deeper shade the longer the area has gotten sun.</p>
+      <p>You can explore the map using specific dates, like,
+        <button class="go" data-fs-day="14">June 14</button>, then slide
         through the other days of June. Or switch to the <button class="go" data-fs-day="avg">June average</button>
-        and raise or lower how cloudy a spot can be and still count as sunny. Hover any spot to see its whole morning.
+        and see how sunlight comes into each coast on average throughout June.
       </p>
+      <p>For this map, “first sun” is the estimated time when the chance of cloud cover first drops to 50% or below. In
+        June average mode, this is calculated using the average cloud chance across June. In single day mode, it uses
+        that day's cloud chance. One thing to note is that a location reaching this threshold does not necessarily mean
+        the sky is completely clear.</p>
     </div>
     <div class="figure">
       <div class="fig-card" id="first-sun-card">
         <p class="fig-title">When does each coast first see the sun?</p>
-        <p class="fig-sub">Each spot is colored by the hour the sun likely breaks through. The dashed boxes are the
+        <p class="fig-sub">Each spot is colored once the sun likely breaks through. The dashed boxes are the
           coastal land we use for each city's time.</p>
         <div id="first-sun"></div>
       </div>
@@ -1075,18 +1079,14 @@
         were in UTC instead of Pacific time, so our data actually covers 1 AM to noon, not 8 AM to 7 PM.</p>
 
       <p class="who">Natalie · First sun</p>
-      <p>I built the map in Part 2, which shows when each spot on the coast first becomes sunny instead of how cloudy it
-        is at one hour.
-        San Francisco and San Diego sit side by side, each pixel is colored from warm yellow (early sun) to deep indigo
-        (late sun),
-        and thin lines mark each whole hour. Readers can slide through every day of June or switch to the June average,
-        change what counts
-        as "sunny" with a cloud-chance slider, and hover any spot to see its cloud chance hour by hour. A sentence above
-        the maps is rewritten
-        from the data each time, so it always states which coast sees the sun later and by how much. I also reworked the
-        drawing code
-        so the sliders and hover stay smooth, because computing a first-sun time for every pixel was making the page
-        lag.</p>
+      <p>I built the interactive map in Part 2, which shows when different locations along the San Francisco and San
+        Diego coasts first become sunny. The two maps are put side by side, with each location turning yellow when it
+        first meets the 50% cloud-chance threshold and gradually shifting towards orange as more time passes. To
+        clarify, the "first sun" observation comes from the time that the cloud chance first drops below the set 50%
+        threshold. Readers can move through the morning using the slider or by letting the animation play out on its own
+        , switch between June average and individual days, and hover over locations to see their cloud conditions. I
+        included a line of text on the top of the visualization that updates with the data and compares the when each
+        coast gets the first sun and how much later one coast clears in comparison to the other.</p>
 
       <p class="who">Marcus · Day by day</p>
       <p>I made a bar chart that compares cloud cover in San Francisco and San Diego for each day in June.
@@ -1109,17 +1109,17 @@
         to
         the chart's dots that match the map.</p>
       <p class="who">Natalie · First sun</p>
-      <p>The hardest part is that "first sun" is not something the satellite measures directly. We have to define it
-        with a cloud-chance
-        threshold and interpolate between hourly scans, so the answer depends on choices we make. We need readers to
-        understand that
-        without burying them in method, which is why the threshold slider and the sentence above the maps matter so
-        much.
-        A second challenge is that the satellite is less reliable before sunrise, so the map starts looking for sun at 6
-        AM
-        and we have to keep that consistent with the shaded night hours in Part 1. Finally, we have to connect this map
-        to the rest of the story
-        so it helps answer which city really gets more June Gloom, rather than feeling like a separate tool.</p>
+      <p>One of the hardest things was figuring out how to filter the data to actually show the first sun since the
+        satellite doesn't directly measure that. I decided to use the point when the cloud coverage drops below 50% for
+        the June average portion of the visualization, and then use the hourly scans to estimate the time. However, this
+        also means that if the threshold was defined using another percentage, the results would be different so I
+        wanted to keep that clear to readers. Another big challenge was designing the map itself. The initial versions
+        of the visualization were all very messy and also laggy which made the data hard to interpret. I had to make
+        several adjustments to the layout, colors, interactions, and performance. I started the map at 6AM since
+        satellite readings are less reliable before sunrise (approximately 5:45AM) and also so the map would be
+        consistent with the one Rishika made in part 1. Ultimately, I wanted this map to connect back to the overall
+        project by helping readers compare when San Francisco and San Diego clear up, rather than making it feel like a
+        completely separate visualization.</p>
       <p class="who">Marcus · Day by day</p>
       <p>I think the hardest part will be explaining why a city can have a higher average cloud cover but still be
         cloudier on fewer days.

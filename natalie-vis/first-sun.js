@@ -1,22 +1,3 @@
-// first-sun.js (v4)  ·  "When does the coast finally see the sun?"
-// Requires d3 v7 loaded globally. Styles live in first-sun.css.
-//
-//   initFirstSun(rootElement, data, { basemap })
-//   data     = { grid, hours, nDays, getFrame, meta }   (see first-sun-data.js)
-//   basemap  = GeoJSON FeatureCollection of US states (topojson.feature(us, us.objects.states))
-//
-// How the map works: for every screen pixel we interpolate the satellite grid smoothly and find the
-// time the sun first breaks through (cloud chance drops below the fixed 50% cutoff).
-//
-// Controls (same layout as the Part 1 map):
-//   - play button, compact time readout and slider (6 AM to noon). Spots turn yellow once the sun
-//     reaches them; the rest stay gray. Play sweeps the morning.
-//   - "June average / Single day" toggle and a date picker with previous / next arrows.
-//   - the cloud-chance cutoff is fixed at 50% to keep the interface focused.
-//
-// Performance: satellite fields are resampled onto each map's pixel grid once. Moving the time slider
-// only recolors cached values. The coastline is cached, and hovering paints a tiny overlay canvas.
-
 const VIEWS = [
   {
     id: 'sf', name: 'San Francisco', lat: [37.48, 38.00], lon: [-122.72, -122.18],
