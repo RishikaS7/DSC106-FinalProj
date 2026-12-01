@@ -1,37 +1,51 @@
-// first-sun.js (v3)  ·  "When does the coast finally see the sun?"
+// first-sun.js (v4)  ·  "When does the coast finally see the sun?"
 // Requires d3 v7 loaded globally. Styles live in first-sun.css.
 //
 //   initFirstSun(rootElement, data, { basemap })
-//   data     = { grid, hours, nDays, getFrame }   (see first-sun-data.js)
+//   data     = { grid, hours, nDays, getFrame, meta }   (see first-sun-data.js)
 //   basemap  = GeoJSON FeatureCollection of US states (topojson.feature(us, us.objects.states))
 //
-// How the map works: for every screen pixel we interpolate the satellite grid smoothly, find the
-// hour at which cloud chance first drops to the threshold (interpolating between hours too), and
-// color that moment. Thin lines mark each whole hour.
+// How the map works: for every screen pixel we interpolate the satellite grid smoothly and find the
+// time the sun first breaks through (cloud chance drops below the fixed 50% cutoff).
 //
-// Performance notes (v3): satellite fields are resampled onto each map's pixel grid once, so moving the
-// threshold slider only scans 12 numbers per cell; the coastline is drawn once to a cached layer; hovering
-// only repaints a tiny overlay canvas and updates the existing inset SVG instead of rebuilding it.
+// Controls (same layout as the Part 1 map):
+//   - play button, compact time readout and slider (6 AM to noon). Spots turn yellow once the sun
+//     reaches them; the rest stay gray. Play sweeps the morning.
+//   - "June average / Single day" toggle and a date picker with previous / next arrows.
+//   - the cloud-chance cutoff is fixed at 50% to keep the interface focused.
+//
+// Performance: satellite fields are resampled onto each map's pixel grid once. Moving the time slider
+// only recolors cached values. The coastline is cached, and hovering paints a tiny overlay canvas.
 
 const VIEWS = [
   {
-    id: 'sf', name: 'San Francisco', lat: [37.35, 38.05], lon: [-122.9, -122.0],
+    id: 'sf', name: 'San Francisco', lat: [37.48, 38.00], lon: [-122.72, -122.18],
     box: { lat: [37.60, 37.90], lon: [-122.55, -122.35] }
   },
   {
-    id: 'sd', name: 'San Diego', lat: [32.45, 33.15], lon: [-117.6, -116.8],
+    id: 'sd', name: 'San Diego', lat: [32.55, 33.10], lon: [-117.48, -116.92],
     box: { lat: [32.65, 33.00], lon: [-117.30, -117.10] }
   },
 ];
 
-// Early sun is warm yellow, late sun is deep indigo. Lightness falls steadily, so order is readable.
-const PALETTE = ['#ffe27a', '#f6a55b', '#d65f78', '#6a3d92', '#24285f'];
-const NEVER_LAND = [142, 152, 167];
-const NEVER_WATER = [188, 196, 208];
+// Gray = no sun yet. Sunny areas deepen from light yellow to golden orange
+// according to how long sunlight has been present.
+const SUN_START = [255, 225, 138];
+const SUN_END = [225, 139, 43];
+const NO_SUN = [181, 189, 201];
 const NO_DATA = [238, 240, 244];
 
+const PLAY_RATE = 0.75;                                   // hours of morning per second while playing (6 AM to noon takes 8 s)
+const TIME_STEP = 0.25;                                   // slider step: 15 minutes
+
+const ICON_PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
+const ICON_CAL = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+const ICON_PREV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>';
+const ICON_NEXT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>';
+
 function fmtTime(h) {
-  let m = Math.round((h * 60) / 5) * 5;
+  const m = Math.round((h * 60) / 5) * 5;
   const hh = Math.floor(m / 60), mm = m % 60;
   return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
 }
@@ -51,7 +65,7 @@ export function initFirstSun(root, data, opts = {}) {
   const sunriseIdx = Math.max(0, hours.findIndex(h => h >= sunriseHour));
   const hMin = hours[sunriseIdx], hMax = hours[nH - 1];
   const S = opts.resolution ?? 2;                         // screen px per field cell (smaller = sharper, slower)
-  const CONTOUR_STEP = 2;                                 // hour lines are traced on every 2nd cell (still finer than the 3 km data)
+  const playRate = opts.playRate ?? PLAY_RATE;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   // ---------- June-average cloud chance per pixel per hour ----------
@@ -66,55 +80,88 @@ export function initFirstSun(root, data, opts = {}) {
   for (let h = 0; h < nH; h++) for (let p = 0; p < nPix; p++) avg[h][p] = cnt[h][p] ? avg[h][p] / cnt[h][p] : NaN;
 
   // ---------- color lookup (packed RGBA so a pixel is one 32-bit write) ----------
-  const interp = d3.interpolateRgbBasis(PALETTE);
-  const lut = Array.from({ length: 256 }, (_, i) => { const c = d3.rgb(interp(i / 255)); return [c.r, c.g, c.b]; });
-  const pack = c => ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;   // little-endian RGBA
-  const lut32 = Uint32Array.from(lut, pack);
-  const C_NEVER_LAND = pack(NEVER_LAND), C_NEVER_WATER = pack(NEVER_WATER), C_NO_DATA = pack(NO_DATA);
-  const colorIdx = v => Math.max(0, Math.min(255, Math.round(((v - hMin) / (hMax - hMin)) * 255)));
+  const pack = c => ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
+  const C_NO_SUN = pack(NO_SUN), C_NO_DATA = pack(NO_DATA);
 
   // ---------- state ----------
-  const state = { mode: 'day', thr: 0.5, day: opts.startDay ?? 13, hover: null };
+  // t = the time of morning shown by the slider (hours, e.g. 9.5 = 9:30 AM). It starts at noon so the
+  // first thing a reader sees is the finished map.
+  const state = { mode: 'avg', thr: 0.5, day: opts.startDay ?? 13, t: hMax, hover: null, playing: false };
   let dayField = null;                                    // raw satellite frames for the chosen day
+  let playRaf = 0;
 
   // ---------- DOM ----------
   root.classList.add('fs-root');
   root.innerHTML = `
     <div class="fs-controls">
-      <div class="fs-seg" role="radiogroup" aria-label="Which mornings to show">
-        <label><input type="radio" name="fs-mode" value="day" checked><span>Day by day</span></label>
-        <label><input type="radio" name="fs-mode" value="avg"><span>June average</span></label>
+      <div class="fs-player">
+        <button type="button" class="fs-play" aria-label="Play the morning from sunrise to noon"></button>
+        <output class="fs-readout" aria-live="off"></output>
+        <input type="range" class="fs-scrub" min="${hMin}" max="${hMax}" step="${TIME_STEP}" value="${hMax}" aria-label="Time of morning">
       </div>
-      <label class="fs-slider fs-thr" hidden>
-        <span class="fs-slider-label">Sunny means cloud chance of at most <output>50%</output></span>
-        <input type="range" min="10" max="90" step="5" value="50">
-      </label>
-      <label class="fs-slider fs-day">
-        <span class="fs-slider-label">Pick a day in June: <output>${fmtDay(state.day)}</output></span>
-        <input type="range" min="0" max="${nDays - 1}" step="1" value="${state.day}">
-      </label>
+      <div class="fs-row">
+        <div class="fs-seg" role="radiogroup" aria-label="Which mornings to show">
+          <label><input type="radio" name="fs-mode" value="avg" checked><span>June average</span></label>
+          <label><input type="radio" name="fs-mode" value="day"><span>Single day</span></label>
+        </div>
+        <div class="fs-datepick">
+          <button type="button" class="fs-step fs-prev" aria-label="Previous day">${ICON_PREV}</button>
+          <label class="fs-pick-main">${ICON_CAL}<span class="fs-pick-text">Pick a date</span>
+            <input type="date" class="fs-date" aria-label="Pick a date in June">
+          </label>
+          <button type="button" class="fs-step fs-next" aria-label="Next day">${ICON_NEXT}</button>
+        </div>
+      </div>
     </div>
     <p class="fs-takeaway" aria-live="polite"></p>
     <div class="fs-maps"></div>
     <div class="fs-legend"></div>
-    <div class="fs-inset" aria-live="polite"><p class="fs-hint">Hover a spot on either map to see what its morning looks like.</p></div>
     <p class="fs-note">Hours before sunrise (about 5:45 AM) are left out because the satellite is less reliable in the dark. The map is smoothed between satellite pixels (about 3 km each) for readability.</p>`;
 
   const mapsEl = root.querySelector('.fs-maps');
   const rootW = root.clientWidth || 940;
-  const gap = 20;
-  const W = rootW < 560 ? Math.max(260, rootW) : Math.max(260, Math.min(520, Math.floor((rootW - gap) / 2)));
-  const panels = VIEWS.map(v => buildPanel(v, W));
+  // Two equal-width, equal-height city maps sit side by side.
+  const W = Math.max(150, Math.min(680, Math.floor((rootW - 24) / 2)));
+
+  // Use the taller projected city extent as the shared canvas height.
+  // Each city's map is vertically centered within this common canvas.
+  const MAP_H = Math.max(...VIEWS.map(view => {
+    const corners = {
+      type: 'MultiPoint',
+      coordinates: [
+        [view.lon[0], view.lat[0]],
+        [view.lon[1], view.lat[0]],
+        [view.lon[1], view.lat[1]],
+        [view.lon[0], view.lat[1]]
+      ]
+    };
+    const projection = d3.geoMercator().fitWidth(W, corners);
+    const bounds = d3.geoPath(projection).bounds(corners);
+    return Math.ceil(bounds[1][1] - bounds[0][1]);
+  }));
+
+  const panels = VIEWS.map(v => buildPanel(v, W, MAP_H));
   setDay(state.day);
 
   // ---------- panel construction ----------
-  function buildPanel(view, W) {
+  function buildPanel(view, W, H) {
     const corners = {
       type: 'MultiPoint', coordinates: [
         [view.lon[0], view.lat[0]], [view.lon[1], view.lat[0]], [view.lon[1], view.lat[1]], [view.lon[0], view.lat[1]]]
     };
+
     const projection = d3.geoMercator().fitWidth(W, corners);
-    const H = Math.ceil(d3.geoPath(projection).bounds(corners)[1][1]);
+
+    // Center the projected geographic extent inside the shared canvas.
+    const bounds = d3.geoPath(projection).bounds(corners);
+    const mapHeight = bounds[1][1] - bounds[0][1];
+    const [translateX, translateY] = projection.translate();
+
+    projection.translate([
+      translateX,
+      translateY + (H - mapHeight) / 2 - bounds[0][1]
+    ]);
+
     const fw = Math.ceil(W / S), fh = Math.ceil(H / S), n = fw * fh;
 
     const fig = document.createElement('figure');
@@ -124,6 +171,7 @@ export function initFirstSun(root, data, opts = {}) {
         <span class="fs-city">${view.name}</span>
         <span class="fs-big">–</span>
         <span class="fs-sub">typical first sun on the coast</span>
+        <span class="fs-now"></span>
       </figcaption>
       <div class="fs-canvas-wrap"><canvas class="fs-data"></canvas><canvas class="fs-hover"></canvas><div class="fs-tip" hidden></div></div>`;
     mapsEl.appendChild(fig);
@@ -177,14 +225,13 @@ export function initFirstSun(root, data, opts = {}) {
     const fieldCanvas = document.createElement('canvas'); fieldCanvas.width = fw; fieldCanvas.height = fh;
     const fctx = fieldCanvas.getContext('2d');
     const imgData = fctx.createImageData(fw, fh);
-    const cw = Math.ceil(fw / CONTOUR_STEP), ch = Math.ceil(fh / CONTOUR_STEP);
 
     const pn = {
-      view, W, H, fw, fh, n, cw, ch, projection, canvas, ctx, hover, hctx, i0, j0, tx, ty, ok, land,
+      view, W, H, fw, fh, n, projection, canvas, ctx, hover, hctx, i0, j0, tx, ty, ok, land,
       boxCells: Int32Array.from(boxCells), staticLayer, fieldCanvas, fctx, imgData, px32: new Uint32Array(imgData.data.buffer),
-      vals: new Float32Array(n), cvals: new Float32Array(n), cvalsCoarse: new Float32Array(cw * ch),
-      big: fig.querySelector('.fs-big'), sub: fig.querySelector('.fs-sub'), tip: fig.querySelector('.fs-tip'), median: NaN,
-      avgR: null, dayR: null,
+      vals: new Float32Array(n),
+      big: fig.querySelector('.fs-big'), sub: fig.querySelector('.fs-sub'), now: fig.querySelector('.fs-now'),
+      tip: fig.querySelector('.fs-tip'), median: NaN, avgR: null, dayR: null,
     };
     pn.avgR = resampleAll(avg, pn);                      // June-average fields on this map's grid (computed once)
 
@@ -197,13 +244,12 @@ export function initFirstSun(root, data, opts = {}) {
     });
     hover.addEventListener('pointerleave', () => { pending = null; state.hover = null; pn.tip.hidden = true; pn.hctx.clearRect(0, 0, pn.hover.width, pn.hover.height); });
     pn.takePending = () => { const p = pending; pending = null; return p; };
-    pn.hasPending = () => pending !== null;
     return pn;
   }
 
   // ---------- sampling & first-sun calculation ----------
   // Bilinear-resample one satellite field onto a panel's cell grid. Done once per field (not per
-  // slider tick), so dragging the threshold only has to scan 12 numbers per cell.
+  // slider tick), so changing the cutoff only has to scan 12 numbers per cell.
   function resample(field, pn) {
     const { n, i0, j0, tx, ty, ok } = pn, nl = grid.nLon, out = new Float32Array(n);
     for (let k = 0; k < n; k++) {
@@ -241,25 +287,15 @@ export function initFirstSun(root, data, opts = {}) {
   const currentFields = pn => state.mode === 'avg' ? { rs: pn.avgR, thr: state.thr } : { rs: pn.dayR, thr: 0.5 };
 
   // ---------- render ----------
+  // Data changed (mode, day or cutoff): recompute every spot's first-sun time, the hour lines and the medians.
   function renderPanel(pn) {
     const { rs, thr } = currentFields(pn);
-    const { n, vals, cvals, px32, ok, land, boxCells } = pn;
-    const never = hMax + 2;
+    const { n, vals, ok, boxCells } = pn;
     for (let k = 0; k < n; k++) {
-      if (!ok[k]) { vals[k] = NaN; cvals[k] = never; px32[k] = C_NO_DATA; continue; }
+      if (!ok[k]) { vals[k] = NaN; continue; }
       const v = firstSun(rs, thr, k);
       vals[k] = v;
-      if (v === v) { px32[k] = lut32[colorIdx(v)]; cvals[k] = v; }
-      else { px32[k] = land[k] ? C_NEVER_LAND : C_NEVER_WATER; cvals[k] = never; }
     }
-    pn.fctx.putImageData(pn.imgData, 0, 0);
-
-    // hour lines, traced on a coarser grid (every CONTOUR_STEP-th cell)
-    const { fw, fh, cw, ch, cvalsCoarse } = pn;
-    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-      cvalsCoarse[y * cw + x] = cvals[Math.min(fh - 1, y * CONTOUR_STEP) * fw + Math.min(fw - 1, x * CONTOUR_STEP)];
-    }
-    pn.contours = d3.contours().size([cw, ch]).thresholds(d3.range(hMin + 1, hMax + 1))(cvalsCoarse);
 
     // median first-sun time over the coastal-land box
     const bv = new Float64Array(boxCells.length);
@@ -268,23 +304,45 @@ export function initFirstSun(root, data, opts = {}) {
     pn.median = bv.length ? d3.quantileSorted(bv, 0.5) : NaN;
     pn.sub.textContent = state.mode === 'day' ? `first sun on the coast, ${fmtDay(state.day)}` : 'typical first sun on the coast';
     pn.big.textContent = pn.median !== pn.median ? '–' : (pn.median === Infinity ? 'after noon' : fmtTime(pn.median));
-    paintPanel(pn);
+    colorize(pn);
   }
 
-  // Repaints the map layer: colors, hour lines, cached coastline. Only runs when the data changes.
+  // Time slider moved: spots without sun stay gray; sunny spots deepen in color with time since first sun.
+  function colorize(pn) {
+    const { n, vals, px32, ok, land, boxCells } = pn, t = state.t + 1e-9;
+    for (let k = 0; k < n; k++) {
+      if (!ok[k]) { px32[k] = C_NO_DATA; continue; }
+      const v = vals[k];
+
+      if (v !== v || v > t) {
+        px32[k] = C_NO_SUN;
+      } else {
+        // Darken gradually over the six-hour animation window.
+        const progress = Math.max(0, Math.min(1, (t - v) / 6));
+        const r = Math.round(SUN_START[0] + (SUN_END[0] - SUN_START[0]) * progress);
+        const g = Math.round(SUN_START[1] + (SUN_END[1] - SUN_START[1]) * progress);
+        const b = Math.round(SUN_START[2] + (SUN_END[2] - SUN_START[2]) * progress);
+        px32[k] = (255 << 24 | b << 16 | g << 8 | r) >>> 0;
+      }
+    }
+    pn.fctx.putImageData(pn.imgData, 0, 0);
+    let sun = 0;
+    for (let i = 0; i < boxCells.length; i++) { const v = vals[boxCells[i]]; if (v === v && v <= t) sun++; }
+    pn.now.textContent = boxCells.length ? `At ${fmtTime(state.t)}, ${Math.round((100 * sun) / boxCells.length)}% of this coast has sun.` : '';
+    paintPanel(pn);
+  }
+  function colorizeAll() {
+    panels.forEach(colorize);
+    if (state.hover) showTipAtHover();
+  }
+
+  // Repaints the map layer: colors, hour lines already reached, cached coastline.
   function paintPanel(pn) {
     const { ctx, W, H, fw, fh } = pn;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(pn.fieldCanvas, 0, 0, fw, fh, 0, 0, fw * S, fh * S);
-    ctx.save();
-    const m = S * CONTOUR_STEP;                                   // coarse cell -> screen px (cell centers line up)
-    ctx.translate(-0.5 * S, -0.5 * S); ctx.scale(m, m);
-    ctx.lineJoin = 'round'; ctx.lineWidth = 0.9 / m; ctx.strokeStyle = 'rgba(255,255,255,.7)';
-    const path = d3.geoPath(null, ctx);
-    ctx.beginPath(); for (const c of pn.contours) path(c); ctx.stroke();
-    ctx.restore();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(pn.staticLayer, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -292,7 +350,7 @@ export function initFirstSun(root, data, opts = {}) {
 
   // Hover ring lives on its own transparent canvas, so moving the mouse never repaints the map.
   function drawRing(h) {
-    const { hctx, hover } = h.pn;
+    const { hctx } = h.pn;
     hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     hctx.clearRect(0, 0, h.pn.W, h.pn.H);
     hctx.beginPath(); hctx.arc(h.x, h.y, 6, 0, Math.PI * 2);
@@ -301,29 +359,23 @@ export function initFirstSun(root, data, opts = {}) {
   }
 
   function showTip(pn, k, cx, cy) {
-    const v = pn.vals[k];
+    const v = pn.vals[k], t = state.t + 1e-9;
     pn.tip.hidden = false;
-    pn.tip.textContent = (v === v ? `Sun by ${fmtTime(v)}` : 'Still cloudy at noon') + (pn.land[k] ? '' : ' · open water');
+    pn.tip.textContent = (v !== v ? 'No sun by noon' : (v <= t ? `Sun since ${fmtTime(v)}` : `Sun arrives ${fmtTime(v)}`)) + (pn.land[k] ? '' : ' · open water');
     pn.tip.style.left = Math.min(cx + 14, pn.canvas.clientWidth - 150) + 'px';
     pn.tip.style.top = Math.max(0, cy - 34) + 'px';
+  }
+  function showTipAtHover() {                                   // refresh the tooltip text when time or data changes under a still pointer
+    const h = state.hover; if (!h) return;
+    showTip(h.pn, h.k, h.x * (h.pn.canvas.clientWidth / h.pn.W), h.y * (h.pn.canvas.clientHeight / h.pn.H));
   }
 
   function drawLegend() {
     const el = root.querySelector('.fs-legend');
-    const stops = d3.range(0, 11).map(i => { const c = lut[Math.round((i / 10) * 255)]; return `rgb(${c[0]},${c[1]},${c[2]})`; });
-    const ticks = d3.range(hMin, hMax + 1).map(h => {
-      const pct = ((h - hMin) / (hMax - hMin)) * 100;
-      return `<span style="left:${pct}%">${fmtHour(h).replace(' ', '')}</span>`;
-    }).join('');
     el.innerHTML = `
-      <div class="fs-scale">
-        <div class="fs-bar" style="background:linear-gradient(to right, ${stops.join(',')})"></div>
-        <div class="fs-ticks">${ticks}</div>
-        <div class="fs-scale-title">First sunny hour</div>
-      </div>
       <div class="fs-keys">
-        <span class="fs-key-item"><i class="fs-sw" style="background:rgb(${NEVER_LAND})"></i>still cloudy at noon</span>
-        <span class="fs-key-item"><i class="fs-line"></i>each whole hour</span>
+        <span class="fs-key-item"><i class="fs-sw" style="background:rgb(${NO_SUN})"></i>no sun yet</span>
+        <span class="fs-key-item"><i class="fs-sw fs-sun-gradient"></i>newly sunny → longer in sunlight</span>
         <span class="fs-key-item"><i class="fs-dash"></i>coast used for the time above</span>
       </div>`;
   }
@@ -346,74 +398,15 @@ export function initFirstSun(root, data, opts = {}) {
     el.textContent = `${when}, ${late.view.name}'s coast sees the sun about ${fmtDur(Math.abs(diff))} later than ${early.view.name}'s (${fmtTime(late.median)} versus ${fmtTime(early.median)}).`;
   }
 
-  // ---------- hover inset: that spot's morning ----------
-  // The SVG skeleton is built once; hovering only changes a few attributes, so there is no DOM rebuild.
-  const inset = { el: root.querySelector('.fs-inset'), ready: false };
-  const IW = 560, IH = 190, IM = { t: 14, r: 14, b: 28, l: 40 };
-  const ix = d3.scaleLinear().domain([hours[0], hMax]).range([IM.l, IW - IM.r]);
-  const iy = d3.scaleLinear().domain([0, 1]).range([IH - IM.b, IM.t]);
-  const insetLine = d3.line().curve(d3.curveMonotoneX).defined(d => d.a === d.a).x(d => ix(d.hr)).y(d => iy(d.a));
-
-  function buildInset() {
-    inset.el.innerHTML = `
-      <div class="fs-inset-head"><strong></strong><span class="fs-i-water"></span> · <span class="fs-i-when"></span>
-        <span class="fs-muted fs-i-mode"></span></div>
-      <svg viewBox="0 0 ${IW} ${IH}" role="img" aria-label="Chance of cloud by hour at the hovered spot">
-        <rect x="${ix(hours[0])}" y="${IM.t}" width="${Math.max(0, ix(hMin) - ix(hours[0]))}" height="${IH - IM.b - IM.t}" class="fs-shade"/>
-        <text x="${ix(hours[0]) + 4}" y="${IM.t + 12}" class="fs-svg-note">less reliable</text>
-        ${[0, 0.5, 1].map(t => `<line x1="${IM.l}" x2="${IW - IM.r}" y1="${iy(t)}" y2="${iy(t)}" class="fs-grid"/>
-          <text x="${IM.l - 6}" y="${iy(t) + 4}" text-anchor="end" class="fs-svg-tick">${t * 100}%</text>`).join('')}
-        <g class="fs-i-thr"><line x1="${IM.l}" x2="${IW - IM.r}" class="fs-thr-line"/>
-          <text x="${IW - IM.r}" text-anchor="end" class="fs-svg-note">sunny threshold</text></g>
-        <path class="fs-avg-line"/>
-        <path class="fs-day-line"/>
-        <g class="fs-i-sun"><line y1="${IM.t}" y2="${IH - IM.b}" class="fs-sun-line"/><text y="${IH - IM.b - 6}" class="fs-svg-sun"></text></g>
-        ${hours.filter((_, q) => q % 2 === 0).map(hr => `<text x="${ix(hr)}" y="${IH - 9}" text-anchor="middle" class="fs-svg-tick">${fmtHour(hr).replace(' ', '')}</text>`).join('')}
-      </svg>
-      <p class="fs-key-line"><i class="fs-sw-line fs-sw-avg"></i>share of June days cloudy at this hour
-        <span class="fs-i-daykey"><i class="fs-sw-line fs-sw-day"></i>the selected day (1 = cloudy)</span></p>`;
-    const q = s => inset.el.querySelector(s);
-    Object.assign(inset, {
-      ready: true, name: q('strong'), water: q('.fs-i-water'), when: q('.fs-i-when'), mode: q('.fs-i-mode'),
-      thrG: q('.fs-i-thr'), thrLine: q('.fs-i-thr line'), thrText: q('.fs-i-thr text'),
-      avgPath: q('.fs-avg-line'), dayPath: q('.fs-day-line'), dayKey: q('.fs-i-daykey'),
-      sunG: q('.fs-i-sun'), sunLine: q('.fs-i-sun line'), sunText: q('.fs-i-sun text'),
-    });
-  }
-
-  function drawInset() {
-    if (!state.hover) return;
-    if (!inset.ready) buildInset();
-    const { pn, k } = state.hover;
-    const v = pn.vals[k], thr = state.thr, isDay = state.mode === 'day';
-    inset.name.textContent = pn.view.name;
-    inset.water.textContent = pn.land[k] ? '' : ' · open water';
-    inset.when.textContent = v === v ? `first sun ${fmtTime(v)}` : 'still cloudy at noon';
-    inset.mode.textContent = `(${isDay ? fmtDay(state.day) : 'June typical'})`;
-    inset.avgPath.setAttribute('d', insetLine(hours.map((hr, q) => ({ hr, a: pn.avgR[q][k] }))) || '');
-    inset.dayPath.setAttribute('d', isDay ? (insetLine(hours.map((hr, q) => ({ hr, a: pn.dayR[q][k] }))) || '') : '');
-    inset.dayPath.style.display = inset.dayKey.style.display = isDay ? '' : 'none';
-    inset.thrG.style.display = isDay ? 'none' : '';
-    if (!isDay) {
-      inset.thrLine.setAttribute('y1', iy(thr)); inset.thrLine.setAttribute('y2', iy(thr));
-      inset.thrText.setAttribute('x', IW - IM.r); inset.thrText.setAttribute('y', iy(thr) - 5);
-    }
-    inset.sunG.style.display = v === v ? '' : 'none';
-    if (v === v) {
-      inset.sunLine.setAttribute('x1', ix(v)); inset.sunLine.setAttribute('x2', ix(v));
-      inset.sunText.setAttribute('x', Math.min(ix(v) + 6, IW - 70)); inset.sunText.textContent = fmtTime(v);
-    }
-  }
-
   // ---------- update loops (each coalesced to at most once per animation frame) ----------
   let queued = false;
-  function recompute() {
+  function recompute() {                                      // data changed
     if (queued) return; queued = true;
     requestAnimationFrame(() => {
       queued = false;
       panels.forEach(renderPanel);
       writeTakeaway();
-      if (state.hover) { refreshHover(); }
+      if (state.hover) showTipAtHover();
     });
   }
 
@@ -430,14 +423,9 @@ export function initFirstSun(root, data, opts = {}) {
         const changed = !state.hover || state.hover.pn !== pn || state.hover.k !== k;
         state.hover = { pn, k, x, y };
         drawRing(state.hover); showTip(pn, k, p.cx, p.cy);
-        if (changed) drawInset();
+
       }
     });
-  }
-  function refreshHover() {                                   // data changed under a stationary pointer
-    const h = state.hover; if (!h) return;
-    showTip(h.pn, h.k, h.x * (h.pn.canvas.clientWidth / h.pn.W), h.y * (h.pn.canvas.clientHeight / h.pn.H));
-    drawInset();
   }
 
   // ---------- day data ----------
@@ -449,24 +437,7 @@ export function initFirstSun(root, data, opts = {}) {
     });
     for (const pn of panels) pn.dayR = resampleAll(dayField, pn);
   }
-
-  // ---------- controls ----------
-  const thrWrap = root.querySelector('.fs-thr'), dayWrap = root.querySelector('.fs-day');
-  root.querySelectorAll('input[name="fs-mode"]').forEach(r => r.addEventListener('change', e => {
-    state.mode = e.target.value;
-    thrWrap.hidden = state.mode !== 'avg'; dayWrap.hidden = state.mode !== 'day';
-    recompute();
-  }));
-  thrWrap.querySelector('input').addEventListener('input', e => {
-    state.thr = +e.target.value / 100;
-    thrWrap.querySelector('output').textContent = e.target.value + '%'; recompute();
-  });
-  dayWrap.querySelector('input').addEventListener('input', e => {
-    state.day = +e.target.value;
-    dayWrap.querySelector('output').textContent = fmtDay(state.day);
-    scheduleDay();
-  });
-  // day changes re-decode 12 satellite frames, so a fast drag only does the work for the latest value
+  // day changes re-decode 12 satellite frames, so quick clicks only do the work for the latest day
   let dayQueued = false;
   function scheduleDay() {
     if (dayQueued) return; dayQueued = true;
@@ -476,17 +447,85 @@ export function initFirstSun(root, data, opts = {}) {
     });
   }
 
+  // ---------- controls ----------
+  const el = {
+    play: root.querySelector('.fs-play'), readout: root.querySelector('.fs-readout'),
+    scrub: root.querySelector('.fs-scrub'),
+    prev: root.querySelector('.fs-prev'), next: root.querySelector('.fs-next'),
+    pickMain: root.querySelector('.fs-pick-main'), pickText: root.querySelector('.fs-pick-text'),
+    date: root.querySelector('.fs-date'),
+  };
+  const year = data.meta?.year ?? 2025, month = String(data.meta?.month ?? 6).padStart(2, '0');
+  const dateStr = d => `${year}-${month}-${String(d + 1).padStart(2, '0')}`;
+  const pickerDate = d => new Intl.DateTimeFormat('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric'
+  }).format(new Date(Number(year), Number(month) - 1, d + 1));
+  el.date.min = dateStr(0); el.date.max = dateStr(nDays - 1);
+
+  // Updates everything that shows the current values (cheap, safe to call every frame).
+  function refreshControls() {
+    const isDay = state.mode === 'day';
+    el.readout.textContent = fmtTime(state.t);
+    el.scrub.style.setProperty('--fill', (((state.t - hMin) / (hMax - hMin)) * 100) + '%');
+    el.pickText.textContent = isDay ? pickerDate(state.day) : 'Pick a date';
+    el.pickMain.classList.toggle('is-set', isDay);
+    el.date.value = dateStr(state.day);
+    el.prev.disabled = isDay && state.day <= 0;
+    el.next.disabled = isDay && state.day >= nDays - 1;
+    root.querySelector(`input[name="fs-mode"][value="${state.mode}"]`).checked = true;
+  }
+  function setPlayIcon() {
+    el.play.innerHTML = state.playing ? ICON_PAUSE : ICON_PLAY;
+    el.play.setAttribute('aria-label', state.playing ? 'Pause' : 'Play the morning from sunrise to noon');
+  }
+
+  function setTime(t) {
+    state.t = Math.max(hMin, Math.min(hMax, t));
+    el.scrub.value = state.t;
+    refreshControls(); colorizeAll();
+  }
+  function stopPlay() {
+    state.playing = false; cancelAnimationFrame(playRaf); setPlayIcon();
+  }
+  function startPlay() {
+    state.playing = true; setPlayIcon();
+    if (state.t >= hMax - 1e-6) setTime(hMin);                 // replay from sunrise
+    let last = null;
+    const step = now => {
+      if (!state.playing) return;
+      if (last === null) last = now;
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      setTime(state.t + dt * playRate);
+      if (state.t >= hMax - 1e-6) { stopPlay(); return; }      // stops at noon with the finished map
+      playRaf = requestAnimationFrame(step);
+    };
+    playRaf = requestAnimationFrame(step);
+  }
+  function goDay(d) {                                         // jump to a day (switches to Single day mode)
+    state.day = Math.max(0, Math.min(nDays - 1, d)); state.mode = 'day';
+    refreshControls(); scheduleDay();
+  }
+
+  el.play.addEventListener('click', () => { state.playing ? stopPlay() : startPlay(); });
+  el.scrub.addEventListener('input', () => { stopPlay(); setTime(+el.scrub.value); });
+  root.querySelectorAll('input[name="fs-mode"]').forEach(r => r.addEventListener('change', e => {
+    state.mode = e.target.value; refreshControls(); recompute();
+  }));
+  el.prev.addEventListener('click', () => goDay(state.day - 1));
+  el.next.addEventListener('click', () => goDay(state.day + 1));
+  el.date.addEventListener('click', () => { try { el.date.showPicker?.(); } catch (e) { /* older browsers open it natively */ } });
+  el.date.addEventListener('change', () => {
+    const d = parseInt(el.date.value.slice(8, 10), 10) - 1;
+    if (Number.isFinite(d)) goDay(d);
+  });
+
   drawLegend();
   panels.forEach(renderPanel);
   writeTakeaway();
+  refreshControls(); setPlayIcon();
 
   return {
-    showDay(d) {
-      state.mode = 'day'; state.day = d; setDay(d);
-      root.querySelector('input[value="day"]').checked = true;
-      thrWrap.hidden = true; dayWrap.hidden = false;
-      dayWrap.querySelector('input').value = d; dayWrap.querySelector('output').textContent = fmtDay(d);
-      recompute();
-    },
+    showDay(d) { goDay(d); },
+    setTime,
   };
 }
