@@ -1016,17 +1016,12 @@
 
       <h3>What will be most challenging to design, and why?</h3>
       <p class="who">Rishika · The view from space</p>
-      <p>The hardest part has been making the interaction feel intuitive. Choosing a day went through several versions:
-        a row of 30 buttons, then a draggable strip chart, then a dropdown, and none of them felt natural. It ended up as
-        a "June average / Single day" toggle with a small calendar, where each date is shaded by how cloudy that
-        morning was. Readers also couldn't always tell whether they were looking at the June average or one specific
-        day, so the chart now has a label that changes with the selection. The map and line chart felt disconnected
-        when they were stacked, so I put them side by side to fit in one view and added live percentages next to the
-        chart's dots that match the map's caption. Rendering was another challenge, since the raw satellite grid looked
-        blocky. The map is now smoothed for display, but every percentage still comes from the unsmoothed pixels so the
-        numbers stay honest. Going forward, the biggest remaining challenge is the night hours: before about 5:45 AM the
-        satellite only has infrared, so those readings are less reliable, and we still need to find the clearest way to
-        show that without burying the story.</p>
+      <p>The hardest part has been making the map easy to use. Picking a day took several tries: first a row of 30 buttons,
+        then a draggable chart, then a dropdown, and none of them felt right. I ended up with a "June average / Single day"
+        toggle and a small calendar where each date is shaded by how cloudy that morning was. Readers also couldn't always
+        tell which view they were looking at, so I added a label to the chart that changes with the selection. The map and
+        chart felt disconnected when one was above the other, so I put them side by side and added live percentages next to
+        the chart's dots that match the map.</p>
       <p class="who">Natalie · First sun</p>
       <p>The hardest part is that "first sun" is not something the satellite measures directly. We have to define it
         with a cloud-chance
