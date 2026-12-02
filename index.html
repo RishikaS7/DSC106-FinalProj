@@ -12,7 +12,7 @@
     rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-  <link rel="stylesheet" href="natalie-vis/first-sun.css">
+  <link rel="stylesheet" href="first-sun.css">
   <style>
     :root {
       --page: #fbfaf7;
@@ -706,36 +706,46 @@
       text-align: center;
     }
 
-    /* prototype write-up */
-    .writeup {
+    /* closing takeaway + demo video */
+    .takeaway {
       background: #f3f1ea;
       border-top: 1px solid var(--rule);
-      margin-top: 80px;
-      padding: 8px 0 40px;
+      margin-top: 88px;
+      padding: 12px 0 48px;
     }
 
-    .writeup h2 {
-      font-size: 26px;
+    .takeaway .big {
+      font-size: 28px;
+      line-height: 1.3;
+      font-weight: 700;
+      margin: 8px 0 22px;
     }
 
-    .writeup h3 {
+    .video-embed {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #1b1b1b;
+      margin: 8px 0 0;
+    }
+
+    .video-embed iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .video-embed .soon {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: #cfcac0;
       font-family: var(--sans);
-      font-size: 16px;
-      margin: 28px 0 8px;
-    }
-
-    .writeup .who {
-      font-family: var(--sans);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin: 14px 0 4px;
-    }
-
-    .writeup p {
-      font-size: 17px;
+      font-size: 15px;
     }
 
     footer {
@@ -838,7 +848,7 @@
     <p class="kicker">DSC 106 · An explorable explanation</p>
     <h1>Who Gets the Sun First?</h1>
     <p class="dek">Every June, low cloud covers the California coast in the mornings.
-      We tracked it hour by hour with satellite data to see whether San Francisco or San Diego gets more "June Gloom."
+      We tracked it every hour with satellite data to see whether San Francisco or San Diego gets more "June Gloom."
     </p>
     <p class="byline">By <b>Rishika Sahu</b>, <b>Natalie Wu</b>, <b>Marcus de Ramos</b> and <b>Yagnasri Chilukuri</b>
     </p>
@@ -989,8 +999,8 @@
     </div>
   </section>
   <script type="module">
-    import { loadFirstSunData } from './natalie-vis/first-sun-data.js';
-    import { initFirstSun } from './natalie-vis/first-sun.js';
+    import { loadFirstSunData } from './first-sun-data.js';
+    import { initFirstSun } from './first-sun.js';
 
     const root = document.querySelector('#first-sun');
     try {
@@ -1067,72 +1077,25 @@
   </section>
 
   <!-- =====================================================================
-     PROTOTYPE WRITE-UP (required for the 11/18 milestone)
-     Each teammate: add your own <p class="who">Name</p><p>…</p> under both questions.
+     TAKEAWAY: the "therefore" of the story
      ===================================================================== -->
-  <section class="writeup">
+  <section class="takeaway" id="takeaway">
     <div class="prose">
-      <h2>Prototype notes</h2>
+      <div class="part-head"><span class="num">→</span><span class="label">The takeaway</span></div>
+      <h3>June Gloom isn't just a Bay Area thing. San Francisco is gray on more mornings,
+        but San Diego's gray mornings are heavier, so its coast ends up cloudier on average.</h3>
+      <p>From the map in Part 1, San Diego's coast is cloudier than San Francisco's on average at every hour from
+        6 AM to noon, but Part 3 shows that this is not because San Diego is gray more often. At noon, San Francisco
+        was the cloudier city on 18 of 30 days. San Diego's average is increased by a few mornings like early
+        June while San Francisco's was nearly clear.</p>
+      <p>Looking at the monthly average would have concluded that San Diego is a little cloudier, but by looking hour by hour and
+        day by day you can see the real pattern. San Francisco is gloomy more often and San Diego is gloomier when it happens.</p>
 
-      <h3>What have we done so far?</h3>
-      <p class="who">Rishika · The view from space</p>
-      <p>I made the interactive map in Part 1 using 450 hourly satellite images of California from June 2025.
-        A Python script (<code>rishika-vis/prepare_map_data.py</code>) cleans up the data and shrinks it to one small
-        file so the map loads quickly. Readers can play through the hours from 10 PM to noon, pick the June average or
-        a single day, and hover over the map to see how often each spot was cloudy. The line chart next to the map is
-        linked to it, so clicking an hour on the chart updates the map. I also found that the times in our shared data
-        were in UTC instead of Pacific time, so our data actually covers 1 AM to noon, not 8 AM to 7 PM.</p>
-
-      <p class="who">Natalie · First sun</p>
-      <p>I built the interactive map in Part 2, which shows when different locations along the San Francisco and San
-        Diego coasts first become sunny. The two maps are put side by side, with each location turning yellow when it
-        first meets the 50% cloud-chance threshold and gradually shifting towards orange as more time passes. To
-        clarify, the "first sun" observation comes from the time that the cloud chance first drops below the set 50%
-        threshold. Readers can move through the morning using the slider or by letting the animation play out on its own
-        , switch between June average and individual days, and hover over locations to see their cloud conditions. I
-        included a line of text on the top of the visualization that updates with the data and compares the when each
-        coast gets the first sun and how much later one coast clears in comparison to the other.</p>
-
-      <p class="who">Marcus · Day by day</p>
-      <p>I made a bar chart that compares cloud cover in San Francisco and San Diego for each day in June.
-        You can move the slider or press play to see how the differences change from 6 AM to noon.
-        Hovering over a day shows the cloud cover for both cities and how far apart they were.
-        I also added a count of how many days each city was cloudier so it is easier to compare the daily results with
-        the monthly average.</p>
-
-      <h3>What will be most challenging to design, and why?</h3>
-      <p class="who">Rishika · The view from space</p>
-      <p>The hardest part has been making the map easy to use. Picking a day took several tries: first a row of 30
-        buttons,
-        then a draggable chart, then a dropdown, and none of them felt right. I ended up with a "June average / Single
-        day"
-        toggle and a small calendar where each date is shaded by how cloudy that morning was. Readers also couldn't
-        always
-        tell which view they were looking at, so I added a label to the chart that changes with the selection. The map
-        and
-        chart felt disconnected when one was above the other, so I put them side by side and added live percentages next
-        to
-        the chart's dots that match the map.</p>
-      <p class="who">Natalie · First sun</p>
-      <p>One of the hardest things was figuring out how to filter the data to actually show the first sun since the
-        satellite doesn't directly measure that. I decided to use the point when the cloud coverage drops below 50% for
-        the June average portion of the visualization, and then use the hourly satellite observations to estimate the
-        time.
-        However, this
-        also means that if the threshold was defined using another percentage, the results would be different so I
-        wanted to keep that clear to readers. Another big challenge was designing the map itself. My initial versions
-        of the visualization were all very messy and also laggy which made the data hard to interpret. I had to make
-        several adjustments to the layout, colors, interactions, and performance. I also started the map at 6AM since
-        satellite readings are less reliable before sunrise (approximately 5:45AM) and also so the map would be
-        consistent with the one Rishika made in part 1. Ultimately, I wanted this visualization to connect to the
-        previous section that Rishika did and also contribute to the overall story of our project.</p>
-      <p class="who">Marcus · Day by day</p>
-      <p>I think the hardest part will be explaining why a city can have a higher average cloud cover but still be
-        cloudier on fewer days.
-        The bars help show this because you can see both which city was cloudier and how big the difference was.
-        Another challenge is making all 30 days easy to read, especially on a smaller screen.
-        We also need to make sure our sections use the same time zone and study areas so we are making fair comparisons.
-      </p>
+      <h3 id="demo">Watch the 2-minute demo</h3>
+      <!-- Paste the YouTube video ID (the part after "v=" in the URL) into data-youtube-id. -->
+      <div class="video-embed" data-youtube-id="">
+        <p class="soon">Demo video coming soon</p>
+      </div>
     </div>
   </section>
 
@@ -1143,13 +1106,24 @@
   </footer>
 
   <div class="tooltip" id="tip"></div>
+  <script>
+    // Demo video: fill in data-youtube-id on .video-embed to show the player.
+    document.querySelectorAll('.video-embed').forEach(box => {
+      const id = (box.dataset.youtubeId || '').trim();
+      if (!id) return;
+      box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}"
+        title="Demo video" loading="lazy" allowfullscreen
+        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>`;
+    });
+  </script>
+
 
   <script>
     // =====================================================================
     // Rishika: satellite map + linked coastal-box chart (Part 1)
     // =====================================================================
     (() => {
-      const DATA = "rishika-vis/";
+      const DATA = "rishika-vis/data/";
       const CITIES = ["San Francisco", "San Diego"];
       const COLOR = { "San Francisco": "#2a78d6", "San Diego": "#eb6834" };
       const BOXES = {
@@ -1479,7 +1453,7 @@
       }
     })();
   </script>
-  <script src="marcus-vis/chart.js"></script>
+  <script src="day-by-day.js"></script>
 </body>
 
 </html>

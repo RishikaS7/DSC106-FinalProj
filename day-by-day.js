@@ -1,7 +1,7 @@
 /* Marcus: daily cloud-cover difference. Shared by the article and standalone preview. */
 (() => {
   const script = document.currentScript;
-  const source = new URL('../rishika-vis/coastal_cloud_june2025.json', script.src);
+  const source = new URL('rishika-vis/data/coastal_cloud_june2025.json', script.src);
   const svg = d3.select('#marcus-chart');
   const slider = document.querySelector('#marcus-hour');
   const SF = 'San Francisco', SD = 'San Diego';

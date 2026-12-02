@@ -202,9 +202,9 @@ const hideTip = () => tip.style("opacity", 0);
 const swatch = c => `<span class="sw" style="background:${COLOR[c]}"></span>`;
 
 Promise.all([
-  d3.json("coastal_cloud_june2025.json"),
-  d3.json("cloud_meta.json"),
-  fetch("cloud_frames.bin").then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }),
+  d3.json("data/coastal_cloud_june2025.json"),
+  d3.json("data/cloud_meta.json"),
+  fetch("data/cloud_frames.bin").then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }),
   d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json"),
 ]).then(([rows, meta, buf, us]) => {
   rows.forEach(d => { d.pdt = utcToPdt(d.hour); });   // JSON "hour" is UTC
