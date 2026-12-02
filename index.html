@@ -957,19 +957,24 @@
     <div class="prose">
       <div class="part-head"><span class="num">02</span><span class="label">First sun</span></div>
       <h3>When does the coast actually see the sun?</h3>
-      <p>Part 1 showed how cloud coverage changes across each coast throughout the day. But an average cloud map doesn't
-        tell you when the sun actually comes out. So, this next visualization shifts the focus onto when an area first
-        becomes sunny. Each location is gray until the sun appears. As the sun appears, the map begins to color a light
-        yellow before progressing into a deeper shade the longer the area has gotten sun.</p>
+      <p>Part 1 showed how cloud coverage changes across each coast throughout the day, but doesn't
+        tell us when each location actually begins to clear. To explore this, we shift our focus from how cloudy a
+        location is to when it first experiences clearer skies. As mentioned before, NOAA's GOES-18 satellite captures
+        images of the West Coast every few minutes, recording cloud conditions for each 2 km pixel. However, this means
+        that the dataset does not directly measure when sunlight reaches the ground. So, we estimate this timing by
+        identifying when a location's cloud cover first drops to 50% or below. This threshold provides a consistent way
+        to compare when different areas begin to clear, although it does not necessarily mean the sky is completely
+        cloud-free. In the visualization, the map starts in gray, then changes from yellow to orange as more time passes
+        after a location first meets this threshold.</p>
       <p>You can explore the map using specific dates, like,
         <button class="go" data-fs-day="14">June 14</button>, then slide
         through the other days of June. Or switch to the <button class="go" data-fs-day="avg">June average</button>
         and see how sunlight comes into each coast on average throughout June.
       </p>
-      <p>For this map, “first sun” is the estimated time when the chance of cloud cover first drops to 50% or below. In
+      <p class="aside-note">For this map, “first sun” is the estimated time when the chance of cloud cover first drops
+        to 50% or below. In
         June average mode, this is calculated using the average cloud chance across June. In single day mode, it uses
-        that day's cloud chance. One thing to note is that a location reaching this threshold does not necessarily mean
-        the sky is completely clear.</p>
+        that day's cloud chance.</p>
     </div>
     <div class="figure">
       <div class="fig-card" id="first-sun-card">
@@ -1111,15 +1116,16 @@
       <p class="who">Natalie · First sun</p>
       <p>One of the hardest things was figuring out how to filter the data to actually show the first sun since the
         satellite doesn't directly measure that. I decided to use the point when the cloud coverage drops below 50% for
-        the June average portion of the visualization, and then use the hourly scans to estimate the time. However, this
+        the June average portion of the visualization, and then use the hourly satellite observations to estimate the
+        time.
+        However, this
         also means that if the threshold was defined using another percentage, the results would be different so I
-        wanted to keep that clear to readers. Another big challenge was designing the map itself. The initial versions
+        wanted to keep that clear to readers. Another big challenge was designing the map itself. My initial versions
         of the visualization were all very messy and also laggy which made the data hard to interpret. I had to make
-        several adjustments to the layout, colors, interactions, and performance. I started the map at 6AM since
+        several adjustments to the layout, colors, interactions, and performance. I also started the map at 6AM since
         satellite readings are less reliable before sunrise (approximately 5:45AM) and also so the map would be
-        consistent with the one Rishika made in part 1. Ultimately, I wanted this map to connect back to the overall
-        project by helping readers compare when San Francisco and San Diego clear up, rather than making it feel like a
-        completely separate visualization.</p>
+        consistent with the one Rishika made in part 1. Ultimately, I wanted this visualization to connect to the
+        previous section that Rishika did and also contribute to the overall story of our project.</p>
       <p class="who">Marcus · Day by day</p>
       <p>I think the hardest part will be explaining why a city can have a higher average cloud cover but still be
         cloudier on fewer days.
