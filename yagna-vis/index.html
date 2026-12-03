@@ -77,11 +77,35 @@ main{max-width:680px;padding:16px 16px 24px}
 
 .controls .ctl{flex-direction:row;align-items:center;gap:9px}
 .sky-art{background:none!important}
+
+/* Align the embedded card with the article's other figure cards. */
+body.embedded{background:transparent}
+body.embedded main{max-width:none;padding:0 0 8px}
+body.embedded .card{width:100%;padding:18px;border-color:#dbe3e5;border-radius:16px}
+.controls{justify-content:space-between;align-items:center;gap:12px}
+.ctl{text-align:left}
+.panel{left:0;transform:none;max-width:min(290px,calc(100vw - 100px))}
+.time-widget{width:100%;margin:12px 0}
+.time-controls{flex:1 1 0;min-width:0;text-align:left}
+.play-row{justify-content:flex-start}
+.play-row input{flex:1 1 0;width:0;min-width:0}
+.key{justify-content:flex-start;margin:0;gap:6px}
+.controls .gradient{width:130px}
+#error:empty{display:none}
+@media(max-width:480px){body.embedded .card{padding:12px} .controls .ctl{min-width:0} summary.btn{min-width:0} .panel{max-width:calc(100vw - 90px)}}
 </style>
 </head>
 <body>
+<script>if (new URLSearchParams(location.search).get("embed") === "1") document.body.classList.add("embedded");</script>
 <main>
 <section class="card">
+  <div class="time-widget" id="sky" data-phase="am">
+    <div class="sky-art" aria-hidden="true"><svg viewBox="0 0 120 85" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect id="sky-bg" width="120" height="85" fill="#233453"/><g id="stars" fill="#fff4dd"><circle cx="15" cy="12" r="1"/><circle cx="30" cy="36" r="1"/><circle cx="87" cy="17" r="1"/><circle cx="105" cy="40" r="1"/></g><g id="sun"><circle r="17" fill="#ffe2a3" opacity=".25"/><circle r="12" fill="#ffe9ae"/></g><g id="moon"><path d="M 5 -12 A 13 13 0 1 0 10 9 A 11 11 0 0 1 5 -12Z" fill="#f4eddb"/></g><path d="M0 68 Q30 61 60 68 T120 68 V85 H0Z" fill="#405a73"/><path d="M0 78 Q30 72 60 78 T120 78 V85 H0Z" fill="#2e465e"/></svg></div>
+    <div class="time-controls"><strong id="clock">12 AM PDT</strong><span id="phase-label">Nighttime</span>
+    <div class="play-row"><button class="btn" id="play" disabled>▶ Play</button><input id="hour" type="range" min="0" max="23" value="0" step="1" aria-label="Observation hour" disabled></div>
+    </div>
+  </div>
+
   <div class="controls">
     <div class="ctl">
       <span id="picker-title">Cities:</span>
@@ -94,16 +118,8 @@ main{max-width:680px;padding:16px 16px 24px}
         </div>
       </details>
     </div>
-
+    <div class="key"><strong>Cloud cover</strong> 0% <span class="gradient"></span> 100%</div>
   </div>
-
-  <div class="time-widget" id="sky" data-phase="am">
-    <div class="sky-art" aria-hidden="true"><svg viewBox="0 0 120 85" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect id="sky-bg" width="120" height="85" fill="#233453"/><g id="stars" fill="#fff4dd"><circle cx="15" cy="12" r="1"/><circle cx="30" cy="36" r="1"/><circle cx="87" cy="17" r="1"/><circle cx="105" cy="40" r="1"/></g><g id="sun"><circle r="17" fill="#ffe2a3" opacity=".25"/><circle r="12" fill="#ffe9ae"/></g><g id="moon"><path d="M 5 -12 A 13 13 0 1 0 10 9 A 11 11 0 0 1 5 -12Z" fill="#f4eddb"/></g><path d="M0 68 Q30 61 60 68 T120 68 V85 H0Z" fill="#405a73"/><path d="M0 78 Q30 72 60 78 T120 78 V85 H0Z" fill="#2e465e"/></svg></div>
-    <div class="time-controls"><strong id="clock">12 AM PDT</strong><span id="phase-label">Nighttime</span>
-    <div class="play-row"><button class="btn" id="play" disabled>▶ Play</button><input id="hour" type="range" min="0" max="23" value="0" step="1" aria-label="Observation hour" disabled></div>
-    </div>
-  </div>
-  <div class="key"><strong>Cloud cover</strong> 0% <span class="gradient"></span> 100%</div>
   <div class="chart-scroll"><svg class="viz" id="calendar" role="img" aria-label="Heatmap of daily cloud cover for the selected California coastal cities"></svg></div>
   <p class="summary" id="summary" aria-live="polite"></p>
   <p id="legacy-note" hidden></p>
