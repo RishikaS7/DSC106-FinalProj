@@ -29,8 +29,8 @@
       --land: #55604c;
       --night: #efeee9;
       --extra: #7b5ea7;
-      --coast: #4f6d8f;
-      --inland: #b08a4a;
+      --coast: #d4a514;
+      --inland: #5f8f4e;
       --serif: "Source Serif 4", Georgia, serif;
       --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
     }
@@ -1661,7 +1661,7 @@
         const yMax = Math.max(40, Math.ceil(d3.max(prof, d => d3.max(d.vals)) / 10) * 10);
         const xm = d3.scaleLinear().domain([MS[0], MS.at(-1)]).range([mm.left, MW - mm.right]);
         const ym = d3.scaleLinear().domain([0, yMax]).range([MH - mm.bottom, mm.top]);
-        const lineColor = d => COLOR[d.name] || (d.inland ? "#b08a4a" : "#4f6d8f");
+        const lineColor = d => COLOR[d.name] || (d.inland ? "#5f8f4e" : "#d4a514");
         const hourTxt = s => slotToPdt(s) === 12 ? "noon" : fmtHour(slotToPdt(s));
 
         const cards = d3.select("#multiples").selectAll("button.mult").data(prof, d => d.name).join("button")
