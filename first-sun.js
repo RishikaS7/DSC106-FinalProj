@@ -1,12 +1,24 @@
+// One continuous view of the coastal study region. The city boxes below use
+// the exact Part 1 measurement bounds; inland locations are intentionally omitted.
 const VIEWS = [
   {
-    id: 'sf', name: 'San Francisco', lat: [37.48, 38.00], lon: [-122.72, -122.18],
-    box: { lat: [37.60, 37.90], lon: [-122.55, -122.35] }
+    id: 'coast', name: 'California coast',
+    lat: [32.43, 38.04], lon: [-122.96, -117.04]
   },
-  {
-    id: 'sd', name: 'San Diego', lat: [32.55, 33.10], lon: [-117.48, -116.92],
-    box: { lat: [32.65, 33.00], lon: [-117.30, -117.10] }
-  },
+];
+
+const COASTAL_PLACES = [
+  { name: 'San Francisco', lat: [37.60, 37.90], lon: [-122.55, -122.35] },
+  { name: 'Santa Cruz', lat: [36.94, 37.02], lon: [-122.10, -121.92] },
+  { name: 'Monterey', lat: [36.54, 36.66], lon: [-121.96, -121.78] },
+  { name: 'San Luis Obispo', lat: [35.22, 35.33], lon: [-120.72, -120.60] },
+  { name: 'Santa Barbara', lat: [34.39, 34.46], lon: [-119.86, -119.64] },
+  { name: 'Oxnard', lat: [34.14, 34.28], lon: [-119.26, -119.10] },
+  { name: 'Santa Monica', lat: [33.98, 34.06], lon: [-118.52, -118.40] },
+  { name: 'Long Beach', lat: [33.75, 33.85], lon: [-118.22, -118.08] },
+  { name: 'Huntington Beach', lat: [33.63, 33.72], lon: [-118.04, -117.92] },
+  { name: 'Oceanside', lat: [33.16, 33.26], lon: [-117.40, -117.28] },
+  { name: 'San Diego', lat: [32.65, 33.00], lon: [-117.30, -117.10] },
 ];
 
 // Gray = no sun yet. Sunny areas deepen from light yellow to golden orange
@@ -38,10 +50,16 @@ function fmtDur(min) {
   const h = Math.floor(m / 60), r = m % 60;
   return r ? `${h} hr ${r} min` : `${h} hr`;
 }
+function fmtCityTime(h, firstHour = 6) {
+  if (Number.isFinite(h) && h <= firstHour + 1e-9) return `By ${fmtTime(firstHour)}`;
+  if (Number.isFinite(h)) return fmtTime(h);
+  return h === Infinity ? 'Not by noon' : 'No data';
+}
 
 export function initFirstSun(root, data, opts = {}) {
   const { grid, hours, nDays, getFrame } = data;
   const nH = hours.length, nPix = grid.nLat * grid.nLon;
+  const california = opts.basemap?.features?.find(f => f.properties?.name === 'California' || Number(f.id) === 6);
   const sunriseHour = opts.sunriseHour ?? 6;
   const sunriseIdx = Math.max(0, hours.findIndex(h => h >= sunriseHour));
   const hMin = hours[sunriseIdx], hMax = hours[nH - 1];
@@ -67,18 +85,22 @@ export function initFirstSun(root, data, opts = {}) {
   // ---------- state ----------
   // t = the time of morning shown by the slider (hours, e.g. 9.5 = 9:30 AM). It starts at noon so the
   // first thing a reader sees is the finished map.
-  const state = { mode: 'avg', thr: 0.5, day: opts.startDay ?? 13, t: hMax, hover: null, playing: false };
+  const state = { mode: 'avg', thr: 0.5, day: opts.startDay ?? 13, t: hMax, hover: null, hoverCity: null, selectedCity: null, playing: false };
   let dayField = null;                                    // raw satellite frames for the chosen day
   let playRaf = 0;
 
   // ---------- DOM ----------
   root.classList.add('fs-root');
   root.innerHTML = `
-    <div class="fs-controls">
+    <p class="fs-howto">
+  <strong>Follow the first sun:</strong>
+  Move the slider to follow the first sun along the coast.
+</p><div class="fs-controls">
+      <div class="fs-slider-label">Explore the morning</div>
       <div class="fs-player">
         <button type="button" class="fs-play" aria-label="Play the morning from sunrise to noon"></button>
         <output class="fs-readout" aria-live="off"></output>
-        <input type="range" class="fs-scrub" min="${hMin}" max="${hMax}" step="${TIME_STEP}" value="${hMax}" aria-label="Time of morning">
+        <input type="range" class="fs-scrub" min="${hMin}" max="${hMax}" step="${TIME_STEP}" value="${hMax}" aria-label="Selected time of morning; move forward to see which coastal areas have crossed the cloud-cover threshold">
       </div>
       <div class="fs-row">
         <div class="fs-seg" role="radiogroup" aria-label="Which mornings to show">
@@ -95,17 +117,42 @@ export function initFirstSun(root, data, opts = {}) {
       </div>
     </div>
     <p class="fs-takeaway" aria-live="polite"></p>
-    <div class="fs-maps"></div>
-    <div class="fs-legend"></div>
-    <p class="fs-note">Hours before sunrise (about 5:45 AM) are left out because the satellite is less reliable in the dark. The map is smoothed between satellite pixels (about 3 km each) for readability.</p>`;
+    <div class="fs-layout">
+      <div class="fs-map-column">
+        <div class="fs-maps"></div>
+        <div class="fs-legend"></div>
 
+      </div>
+      
+<aside class="fs-inset-column">
+  <div class="fs-inset-head">
+  Which cities see the sun first?
+</div>
+
+<p class="fs-hint">
+  Cities are ranked by when they typically see the first sun.
+  Select a city to explore its results.
+</p>
+
+<div class="fs-city-chart"></div>
+
+<div class="fs-city-summary" aria-live="polite">
+  Select a city to see when the sun appeared.
+</div>
+</aside>
+
+    </div>
+    <p class="fs-note">First sun is estimated at 50% cloud cover or less. June averages exclude days without a city median by noon.</p>`;
+
+  // Keep the comparison aligned with the map, even with older site CSS.
+  const layoutStyle = document.createElement('style');
+  layoutStyle.textContent = `.fs-root .fs-layout {align-items:start !important;} .fs-root .fs-inset-column {align-self:start !important; margin-top:0 !important; padding-top:0 !important;} .fs-root .fs-city-chart svg {width:100%;max-width:none;height:auto;display:block;} .fs-root .fs-city-row {cursor:pointer;} .fs-root .fs-city-row-bg {pointer-events:all;}`;
+  root.prepend(layoutStyle);
   const mapsEl = root.querySelector('.fs-maps');
   const rootW = root.clientWidth || 940;
-  // Two equal-width, equal-height city maps sit side by side.
-  const W = Math.max(150, Math.min(680, Math.floor((rootW - 24) / 2)));
+  // One continuous regional map, paired with a compact ranked city comparison.
+  const W = Math.max(300, Math.min(660, Math.floor(rootW * 0.68)));
 
-  // Use the taller projected city extent as the shared canvas height.
-  // Each city's map is vertically centered within this common canvas.
   const MAP_H = Math.max(...VIEWS.map(view => {
     const corners = {
       type: 'MultiPoint',
@@ -148,12 +195,7 @@ export function initFirstSun(root, data, opts = {}) {
     const fig = document.createElement('figure');
     fig.className = 'fs-panel';
     fig.innerHTML = `
-      <figcaption>
-        <span class="fs-city">${view.name}</span>
-        <span class="fs-big">–</span>
-        <span class="fs-sub">typical first sun on the coast</span>
-        <span class="fs-now"></span>
-      </figcaption>
+      <figcaption><span class="fs-city">${view.name}</span><span class="fs-sub"></span></figcaption>
       <div class="fs-canvas-wrap"><canvas class="fs-data"></canvas><canvas class="fs-hover"></canvas><div class="fs-tip" hidden></div></div>`;
     mapsEl.appendChild(fig);
     const canvas = fig.querySelector('.fs-data'), hover = fig.querySelector('.fs-hover');
@@ -177,9 +219,32 @@ export function initFirstSun(root, data, opts = {}) {
     // per field-cell sampling info
     const i0 = new Int32Array(n), j0 = new Int32Array(n), tx = new Float32Array(n), ty = new Float32Array(n);
     const ok = new Uint8Array(n), land = new Uint8Array(n);
-    const [bx0, by1] = projection([view.box.lon[0], view.box.lat[0]]);
-    const [bx1, by0] = projection([view.box.lon[1], view.box.lat[1]]);
-    const boxCells = [];
+    const cityBounds = {};
+    // Use the California polygon directly for city statistics. The earlier
+    // screen-space alpha-mask test could miss narrow coastal boxes entirely.
+    for (const place of COASTAL_PLACES) {
+      const [x0, y1] = projection([place.lon[0], place.lat[1]]);
+      const [x1, y0] = projection([place.lon[1], place.lat[0]]);
+      cityBounds[place.name] = { x0, y0, x1, y1 };
+    }
+    // City statistics use the original satellite grid, not screen-resolution
+    // map pixels. This avoids empty boxes caused by tiny city areas falling
+    // between rendered map-pixel centers.
+    const cityCells = Object.fromEntries(COASTAL_PLACES.map(p => [p.name, []]));
+    for (let iy = 0; iy < grid.nLat; iy++) {
+      const lat = grid.lat0 + (iy + 0.5) * grid.dlat;
+      for (let ix = 0; ix < grid.nLon; ix++) {
+        const lon = grid.lon0 + (ix + 0.5) * grid.dlon;
+        const isCaliforniaLand = !california || d3.geoContains(california, [lon, lat]);
+        if (!isCaliforniaLand) continue;
+        const cell = iy * grid.nLon + ix;
+        for (const place of COASTAL_PLACES) {
+          if (lon >= place.lon[0] && lon <= place.lon[1] && lat >= place.lat[0] && lat <= place.lat[1]) {
+            cityCells[place.name].push(cell);
+          }
+        }
+      }
+    }
     for (let sy = 0; sy < fh; sy++) for (let sx = 0; sx < fw; sx++) {
       const k = sy * fw + sx, x = (sx + 0.5) * S, y = (sy + 0.5) * S;
       const [lon, lat] = projection.invert([x, y]);
@@ -188,10 +253,12 @@ export function initFirstSun(root, data, opts = {}) {
       if (ii < 0 || jj < 0 || ii >= grid.nLat - 1 || jj >= grid.nLon - 1) continue;
       i0[k] = ii; j0[k] = jj; tx[k] = gx - jj; ty[k] = gy - ii; ok[k] = 1;
       land[k] = isLand(x, y);
-      if (land[k] && x >= bx0 && x <= bx1 && y >= by0 && y <= by1) boxCells.push(k);
+      // Do not add screen-resolution map pixels to cityCells here. The city
+      // statistics below index the original satellite grid, so mixing these
+      // two index spaces can count unrelated cells and inflate every share.
     }
 
-    // static overlay (coastline + measurement box): drawn once, then copied onto the map on every repaint
+    // Draw the California outline and the exact city measurement boxes from Part 1.
     const staticLayer = document.createElement('canvas'); staticLayer.width = canvas.width; staticLayer.height = canvas.height;
     {
       const sctx = staticLayer.getContext('2d'); sctx.scale(dpr, dpr);
@@ -199,8 +266,6 @@ export function initFirstSun(root, data, opts = {}) {
         sctx.beginPath(); d3.geoPath(projection, sctx)(opts.basemap);
         sctx.strokeStyle = 'rgba(16,20,32,.85)'; sctx.lineWidth = 1.1; sctx.stroke();
       }
-      sctx.setLineDash([5, 3]); sctx.strokeStyle = '#101420'; sctx.lineWidth = 1.4;
-      sctx.strokeRect(bx0, by0, bx1 - bx0, by1 - by0);
     }
 
     const fieldCanvas = document.createElement('canvas'); fieldCanvas.width = fw; fieldCanvas.height = fh;
@@ -209,10 +274,10 @@ export function initFirstSun(root, data, opts = {}) {
 
     const pn = {
       view, W, H, fw, fh, n, projection, canvas, ctx, hover, hctx, i0, j0, tx, ty, ok, land,
-      boxCells: Int32Array.from(boxCells), staticLayer, fieldCanvas, fctx, imgData, px32: new Uint32Array(imgData.data.buffer),
-      vals: new Float32Array(n),
-      big: fig.querySelector('.fs-big'), sub: fig.querySelector('.fs-sub'), now: fig.querySelector('.fs-now'),
-      tip: fig.querySelector('.fs-tip'), median: NaN, avgR: null, dayR: null,
+      cityCells: Object.fromEntries(COASTAL_PLACES.map(p => [p.name, Int32Array.from(cityCells[p.name])])),
+      cityBounds, staticLayer, fieldCanvas, fctx, imgData, px32: new Uint32Array(imgData.data.buffer),
+      vals: new Float32Array(n), cityTimes: {},
+      tip: fig.querySelector('.fs-tip'), avgR: null, dayR: null,
     };
     pn.avgR = resampleAll(avg, pn);                      // June-average fields on this map's grid (computed once)
 
@@ -223,7 +288,20 @@ export function initFirstSun(root, data, opts = {}) {
       pending = { pn, cx: ev.clientX - r.left, cy: ev.clientY - r.top, rw: r.width, rh: r.height };
       scheduleHover();
     });
-    hover.addEventListener('pointerleave', () => { pending = null; state.hover = null; pn.tip.hidden = true; pn.hctx.clearRect(0, 0, pn.hover.width, pn.hover.height); });
+    hover.addEventListener('pointerleave', () => { pending = null; state.hover = null; pn.tip.hidden = true; drawRing(null); });
+    hover.addEventListener('click', ev => {
+      const r = hover.getBoundingClientRect();
+      const x = (ev.clientX - r.left) * (pn.W / r.width);
+      const y = (ev.clientY - r.top) * (pn.H / r.height);
+      let nearest = null, best = Infinity;
+      for (const place of COASTAL_PLACES) {
+        const b = pn.cityBounds[place.name];
+        const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+        const dist = Math.hypot(x - cx, y - cy);
+        if (dist < best) { best = dist; nearest = place.name; }
+      }
+      if (nearest && best < 24) selectCity(nearest);
+    });
     pn.takePending = () => { const p = pending; pending = null; return p; };
     return pn;
   }
@@ -251,9 +329,10 @@ export function initFirstSun(root, data, opts = {}) {
 
   // First time (in fractional hours) the cloud chance drops to the threshold, or NaN if it never does.
   function firstSun(rs, thr, k) {
-    let prev = NaN, prevH = -1;
+    let prev = NaN, prevH = -1, hasData = false;
     for (let h = sunriseIdx; h < nH; h++) {
       const v = rs[h][k];
+      if (v === v) hasData = true;
       if (v === v && v <= thr) {
         if (h === sunriseIdx || prev !== prev) return hours[h];
         const t = (prev - thr) / (prev - v);
@@ -261,44 +340,100 @@ export function initFirstSun(root, data, opts = {}) {
       }
       if (v === v) { prev = v; prevH = h; }
     }
-    return NaN;
+    return hasData ? Infinity : NaN;
   }
 
+  // Cache each coastal cell's first threshold-crossing time separately for every
+  // June day. The city comparison summarizes the median crossing time for each day.
+  const juneCityFirstCrossings = Object.fromEntries(
+    COASTAL_PLACES.map(place => [place.name, []])
+  );
+  for (let d = 0; d < nDays; d++) {
+    const dailyFields = hours.map(h => {
+      const frame = getFrame(d, hours.indexOf(h));
+      const field = new Float32Array(nPix);
+      for (let p = 0; p < nPix; p++) field[p] = frame[p] === 255 ? NaN : frame[p];
+      return field;
+    });
+    for (const place of COASTAL_PLACES) {
+      const cells = panels[0].cityCells[place.name];
+      const crossings = new Float32Array(cells.length);
+      for (let i = 0; i < cells.length; i++) crossings[i] = firstSun(dailyFields, 0.5, cells[i]);
+      juneCityFirstCrossings[place.name].push(crossings);
+    }
+  }
+
+  // A city's daily "first sun" is the median first-crossing time across its
+  // valid coastal grid cells. The June summary averages those daily medians.
+  // Infinity is retained: it means at least half the valid cells had not
+  // crossed the threshold by the final scan, so it must not be averaged away.
+  function medianCrossing(crossings) {
+    const values = Array.from(crossings).filter(v => !Number.isNaN(v)).sort((a, b) => a - b);
+    if (!values.length) return NaN;
+    const mid = Math.floor(values.length / 2);
+    if (values.length % 2) return values[mid];
+    const a = values[mid - 1], b = values[mid];
+    return Number.isFinite(a) && Number.isFinite(b) ? (a + b) / 2 : Infinity;
+  }
+
+  const dailyCityMedianTimes = Object.fromEntries(
+    COASTAL_PLACES.map(place => [
+      place.name,
+      juneCityFirstCrossings[place.name].map(medianCrossing)
+    ])
+  );
+
+  function getCityTiming(city) {
+    const daily = dailyCityMedianTimes[city] || [];
+    if (state.mode === 'day') {
+      return {
+        time: daily[state.day] ?? NaN, observedDays: Number.isFinite(daily[state.day]) ? 1 : 0,
+        afterNoonDays: daily[state.day] === Infinity ? 1 : 0, noDataDays: Number.isNaN(daily[state.day]) ? 1 : 0
+      };
+    }
+    const observed = daily.filter(Number.isFinite);
+    const afterNoonDays = daily.filter(v => v === Infinity).length;
+    return {
+      time: observed.length ? observed.reduce((sum, v) => sum + v, 0) / observed.length
+        : (afterNoonDays ? Infinity : NaN),
+      observedDays: observed.length,
+      afterNoonDays,
+      noDataDays: daily.filter(v => Number.isNaN(v)).length
+    };
+  }
+
+
   // ---------- which fields to use ----------
-  const currentFields = pn => state.mode === 'avg' ? { rs: pn.avgR, thr: state.thr } : { rs: pn.dayR, thr: 0.5 };
+  const currentFields = pn => state.mode === 'avg' ? { rs: pn.avgR, raw: avg, thr: state.thr } : { rs: pn.dayR, raw: dayField, thr: 0.5 };
 
   // ---------- render ----------
-  // Data changed (mode, day or cutoff): recompute every spot's first-sun time, the hour lines and the medians.
+  // Data changed (mode or day): recompute each map cell's estimated first-sun time.
   function renderPanel(pn) {
     const { rs, thr } = currentFields(pn);
-    const { n, vals, ok, boxCells } = pn;
+    const { n, vals, ok } = pn;
     for (let k = 0; k < n; k++) {
       if (!ok[k]) { vals[k] = NaN; continue; }
       const v = firstSun(rs, thr, k);
       vals[k] = v;
     }
 
-    // median first-sun time over the coastal-land box
-    const bv = new Float64Array(boxCells.length);
-    for (let i = 0; i < boxCells.length; i++) { const v = vals[boxCells[i]]; bv[i] = v === v ? v : Infinity; }
-    bv.sort();
-    pn.median = bv.length ? d3.quantileSorted(bv, 0.5) : NaN;
-    pn.sub.textContent = state.mode === 'day' ? `first sun on the coast, ${fmtDay(state.day)}` : 'typical first sun on the coast';
-    pn.big.textContent = pn.median !== pn.median ? '–' : (pn.median === Infinity ? 'after noon' : fmtTime(pn.median));
     colorize(pn);
+    renderCityChart(pn);
   }
 
-  // Time slider moved: spots without sun stay gray; sunny spots deepen in color with time since first sun.
+  // Time slider moved: map pixels and city shares update from the same first-sun estimates.
   function colorize(pn) {
-    const { n, vals, px32, ok, land, boxCells } = pn, t = state.t + 1e-9;
+    const { raw, thr } = currentFields(pn);
+    const { n, vals, px32, ok } = pn, t = state.t + 1e-9;
     for (let k = 0; k < n; k++) {
       if (!ok[k]) { px32[k] = C_NO_DATA; continue; }
       const v = vals[k];
-
-      if (v !== v || v > t) {
+      if (v !== v) {
+        px32[k] = C_NO_DATA;
+      } else if (v > t) {
         px32[k] = C_NO_SUN;
       } else {
-        // Darken gradually over the six-hour animation window.
+        // Color encodes elapsed time since threshold crossing, not cloud amount.
         const progress = Math.max(0, Math.min(1, (t - v) / 6));
         const r = Math.round(SUN_START[0] + (SUN_END[0] - SUN_START[0]) * progress);
         const g = Math.round(SUN_START[1] + (SUN_END[1] - SUN_START[1]) * progress);
@@ -307,10 +442,9 @@ export function initFirstSun(root, data, opts = {}) {
       }
     }
     pn.fctx.putImageData(pn.imgData, 0, 0);
-    let sun = 0;
-    for (let i = 0; i < boxCells.length; i++) { const v = vals[boxCells[i]]; if (v === v && v <= t) sun++; }
-    pn.now.textContent = boxCells.length ? `At ${fmtTime(state.t)}, ${Math.round((100 * sun) / boxCells.length)}% of this coast has sun.` : '';
+
     paintPanel(pn);
+
   }
   function colorizeAll() {
     panels.forEach(colorize);
@@ -329,22 +463,81 @@ export function initFirstSun(root, data, opts = {}) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  // Hover ring lives on its own transparent canvas, so moving the mouse never repaints the map.
+  // City selection and pointer hover share a transparent overlay. The cloud
+  // raster itself is not redrawn when someone explores the comparison chart.
   function drawRing(h) {
-    const { hctx } = h.pn;
+    const pn = panels[0], hctx = pn.hctx;
     hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    hctx.clearRect(0, 0, h.pn.W, h.pn.H);
-    hctx.beginPath(); hctx.arc(h.x, h.y, 6, 0, Math.PI * 2);
-    hctx.strokeStyle = '#fff'; hctx.lineWidth = 3.5; hctx.stroke();
-    hctx.strokeStyle = '#101420'; hctx.lineWidth = 1.5; hctx.stroke();
+    hctx.clearRect(0, 0, pn.W, pn.H);
+    const active = state.hoverCity || state.selectedCity;
+    // Numbered markers connect the geographic overview to the ranked city plot.
+    COASTAL_PLACES.forEach((place, index) => {
+      const b = pn.cityBounds[place.name];
+      const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+      const isActive = active === place.name;
+      hctx.beginPath(); hctx.arc(cx, cy, isActive ? 9 : 7, 0, Math.PI * 2);
+      hctx.fillStyle = isActive ? '#6f4b91' : '#fff'; hctx.fill();
+      hctx.strokeStyle = isActive ? '#fff' : '#34404a'; hctx.lineWidth = isActive ? 2 : 1.5; hctx.stroke();
+      hctx.fillStyle = isActive ? '#fff' : '#26323b';
+      hctx.font = '700 8px system-ui, sans-serif';
+      hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
+      hctx.fillText(String(index + 1), cx, cy + .3);
+    });
+    if (active && pn.cityBounds[active]) {
+      const b = pn.cityBounds[active];
+      hctx.fillStyle = 'rgba(111, 75, 145, .14)';
+      hctx.fillRect(b.x0 - 3, b.y0 - 3, b.x1 - b.x0 + 6, b.y1 - b.y0 + 6);
+      hctx.setLineDash([5, 3]);
+      hctx.strokeStyle = '#6f4b91'; hctx.lineWidth = 2.5;
+      hctx.strokeRect(b.x0 - 3, b.y0 - 3, b.x1 - b.x0 + 6, b.y1 - b.y0 + 6);
+      hctx.setLineDash([]);
+      const index = COASTAL_PLACES.findIndex(p => p.name === active);
+      const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+      hctx.beginPath(); hctx.arc(cx, cy, 9, 0, Math.PI * 2);
+      hctx.fillStyle = '#6f4b91'; hctx.fill(); hctx.strokeStyle = '#fff'; hctx.lineWidth = 2; hctx.stroke();
+      hctx.fillStyle = '#fff'; hctx.font = '700 8px system-ui, sans-serif';
+      hctx.textAlign = 'center'; hctx.textBaseline = 'middle'; hctx.fillText(String(index + 1), cx, cy + .3);
+    }
+    if (h && h.pn === pn) {
+      hctx.beginPath(); hctx.arc(h.x, h.y, 6, 0, Math.PI * 2);
+      hctx.strokeStyle = '#fff'; hctx.lineWidth = 3.5; hctx.stroke();
+      hctx.strokeStyle = '#101420'; hctx.lineWidth = 1.5; hctx.stroke();
+    }
   }
-
+  function highlightCity(city) {
+    state.hoverCity = city;
+    drawRing(state.hover && state.hover.pn === panels[0] ? state.hover : null);
+  }
+  function selectCity(city) {
+    state.selectedCity = state.selectedCity === city ? null : city;
+    state.hoverCity = null;
+    drawRing(state.hover && state.hover.pn === panels[0] ? state.hover : null);
+    renderCityChart(panels[0]);
+  }
   function showTip(pn, k, cx, cy) {
     const v = pn.vals[k], t = state.t + 1e-9;
     pn.tip.hidden = false;
-    pn.tip.textContent = (v !== v ? 'No sun by noon' : (v <= t ? `Sun since ${fmtTime(v)}` : `Sun arrives ${fmtTime(v)}`)) + (pn.land[k] ? '' : ' · open water');
-    pn.tip.style.left = Math.min(cx + 14, pn.canvas.clientWidth - 150) + 'px';
-    pn.tip.style.top = Math.max(0, cy - 34) + 'px';
+    const status = v !== v
+      ? 'No usable satellite data'
+      : v === Infinity
+        ? 'No first sun detected by noon'
+        : v <= t
+          ? `Estimated first sun: ${fmtCityTime(v, hMin)} · ${fmtDur((t - v) * 60)} elapsed`
+          : `Estimated first sun: ${fmtCityTime(v, hMin)}`;
+    pn.tip.textContent = status + (pn.land[k] ? '' : ' · open water');
+    const wrap = pn.tip.parentElement;
+    const tipW = Math.min(250, wrap.clientWidth - 12);
+    pn.tip.style.maxWidth = `${tipW}px`;
+    pn.tip.style.whiteSpace = 'normal';
+    const tipH = pn.tip.offsetHeight || 48;
+    const placeLeft = cx > wrap.clientWidth * 0.58;
+    const placeAbove = cy > wrap.clientHeight * 0.52;
+    let left = placeLeft ? cx - tipW - 14 : cx + 14;
+    let top = placeAbove ? cy - tipH - 14 : cy + 14;
+    left = Math.max(6, Math.min(left, wrap.clientWidth - tipW - 6));
+    top = Math.max(6, Math.min(top, wrap.clientHeight - tipH - 6));
+    pn.tip.style.left = `${left}px`;
+    pn.tip.style.top = `${top}px`;
   }
   function showTipAtHover() {                                   // refresh the tooltip text when time or data changes under a still pointer
     const h = state.hover; if (!h) return;
@@ -354,29 +547,303 @@ export function initFirstSun(root, data, opts = {}) {
   function drawLegend() {
     const el = root.querySelector('.fs-legend');
     el.innerHTML = `
+      <div class="fs-legend-title">What the map colors mean</div>
       <div class="fs-keys">
-        <span class="fs-key-item"><i class="fs-sw" style="background:rgb(${NO_SUN})"></i>no sun yet</span>
-        <span class="fs-key-item"><i class="fs-sw fs-sun-gradient"></i>newly sunny → longer in sunlight</span>
-        <span class="fs-key-item"><i class="fs-dash"></i>coast used for the time above</span>
-      </div>`;
+        <span class="fs-key-item"><i class="fs-sw" style="background:rgb(${NO_SUN})"></i><span><strong>Gray:</strong> not yet at 50% cloud cover or less</span></span>
+        <span class="fs-key-item"><i class="fs-sw fs-sun-gradient"></i><span><strong>Yellow → orange:</strong> more recent → earlier first sun</span></span>
+        <span class="fs-key-item"><i class="fs-sw" style="background:rgb(${NO_DATA})"></i><span><strong>Very light gray:</strong> no usable data</span></span>
+      </div>
+      <span class="fs-key-item"><i class="fs-city-dot-key"></i><span>coastal location marker</span></span>
+      <p class="fs-legend-explain">Colors indicate time since clearing, not sunshine intensity.</p>`;
   }
 
-  // ---------- takeaway sentence built from the numbers ----------
+  // ---------- takeaway and ranked first-clearing-time comparison ----------
   function writeTakeaway() {
     const el = root.querySelector('.fs-takeaway');
-    const [a, b] = panels;
-    if (a.median !== a.median || b.median !== b.median) { el.textContent = ''; return; }
-    const when = state.mode === 'avg' ? 'On a typical June morning' : `On ${fmtDay(state.day)}`;
-    if (a.median === Infinity && b.median === Infinity) { el.textContent = `${when}, neither coast has cleared by noon.`; return; }
-    if (a.median === Infinity || b.median === Infinity) {
-      const [stuck, clear] = a.median === Infinity ? [a, b] : [b, a];
-      el.textContent = `${when}, ${stuck.view.name}'s coast is still mostly cloudy at noon, while ${clear.view.name}'s sees the sun by ${fmtTime(clear.median)}.`;
+    const values = COASTAL_PLACES.map((place, index) => ({
+      name: place.name, index: index + 1, ...getCityTiming(place.name)
+    })).filter(d => Number.isFinite(d.time)).sort((a, b) => a.time - b.time);
+    if (!values.length) {
+      el.textContent = 'No estimated first sun by noon for these locations.';
       return;
     }
-    const diff = (b.median - a.median) * 60;
-    if (Math.abs(diff) < 10) { el.textContent = `${when}, the two coasts see the sun at about the same time, around ${fmtTime((a.median + b.median) / 2)}.`; return; }
-    const [early, late] = diff > 0 ? [a, b] : [b, a];
-    el.textContent = `${when}, ${late.view.name}'s coast sees the sun about ${fmtDur(Math.abs(diff))} later than ${early.view.name}'s (${fmtTime(late.median)} versus ${fmtTime(early.median)}).`;
+    const early = values[0], late = values[values.length - 1];
+    const gap = fmtDur((late.time - early.time) * 60);
+    const when = state.mode === 'avg' ? 'Across June' : `On ${fmtDay(state.day)}`;
+    const earliest = values
+      .filter(d => fmtTime(d.time) === fmtTime(early.time))
+      .map(d => d.name)
+      .join(' and ');
+
+    const earlyTime = Number.isFinite(early.time) && fmtTime(early.time) === fmtTime(hMin) ? `by ${fmtTime(hMin)}` : `around ${fmtTime(early.time)}`;
+    const tied = fmtTime(early.time) === fmtTime(late.time);
+    el.textContent = `${when}, ${earliest} ${state.mode === 'avg' ? 'typically saw' : 'saw'} the first sun ${earlyTime}${tied ? '' : `, about ${gap} before ${late.name}`}.`;
+  }
+
+
+  function renderCityChart(pn) {
+    const host = root.querySelector('.fs-city-chart');
+    const summary = root.querySelector('.fs-city-summary');
+
+    if (!host) return;
+
+    const data = COASTAL_PLACES.map((place, index) => ({
+      name: place.name,
+      index: index + 1,
+      ...getCityTiming(place.name)
+    })).sort((a, b) => {
+      const av = Number.isFinite(a.time) ? a.time : Infinity;
+      const bv = Number.isFinite(b.time) ? b.time : Infinity;
+
+      return av - bv || a.name.localeCompare(b.name);
+    });
+
+    // The comparison depends on the date and mode,
+    // not the map's animation time.
+    const signature = [
+      state.mode,
+      state.day,
+      state.selectedCity || '',
+      ...data.map(d => `${d.name}:${d.time}`)
+    ].join('|');
+
+    if (pn.chartSignature === signature) return;
+    pn.chartSignature = signature;
+
+    const width = 560;
+    const margin = {
+      top: 36,
+      right: 112,
+      bottom: 42,
+      left: 180
+    };
+
+    const rowH = 42;
+    const height =
+      margin.top + data.length * rowH + margin.bottom;
+
+    const finiteTimes = data
+      .filter(d => Number.isFinite(d.time))
+      .map(d => d.time);
+
+    // Use a tighter time scale when the results are
+    // clustered, while keeping 6 AM as the baseline.
+    const latest = finiteTimes.length
+      ? Math.max(...finiteTimes)
+      : hMax;
+
+    const axisMax = Math.min(
+      hMax,
+      Math.max(hMin + 1, Math.ceil(latest * 2) / 2)
+    );
+
+    const x = d3.scaleLinear()
+      .domain([hMin, axisMax])
+      .range([margin.left, width - margin.right]);
+
+    const svg = d3.select(host)
+      .html('')
+      .append('svg')
+      .attr('viewBox', `0 0 ${width} ${height}`)
+      .attr('role', 'group')
+      .attr(
+        'aria-label',
+        'Ranked coastal cities by time of first sun'
+      );
+
+    // Column headings
+    svg.append('text')
+      .attr('x', 8)
+      .attr('y', 15)
+      .attr('fill', '#666')
+      .attr('font-size', 11)
+      .attr('font-weight', 600)
+      .text('LOCATION');
+
+    svg.append('text')
+      .attr('x', width - margin.right + 8)
+      .attr('y', 15)
+      .attr('fill', '#666')
+      .attr('font-size', 11)
+      .attr('font-weight', 600)
+      .text('FIRST SUN');
+
+    const tickStep = axisMax - hMin <= 2 ? 0.5 : 1;
+
+    const ticks = d3.range(
+      hMin,
+      axisMax + 0.001,
+      tickStep
+    );
+
+    // Light vertical gridlines
+    svg.append('g')
+      .selectAll('line')
+      .data(ticks)
+      .join('line')
+      .attr('x1', d => x(d))
+      .attr('x2', d => x(d))
+      .attr('y1', margin.top)
+      .attr('y2', margin.top + data.length * rowH)
+      .attr('stroke', '#e5e3de')
+      .attr('stroke-dasharray', '2 4');
+
+    const rows = svg.selectAll('g.fs-city-row')
+      .data(data, d => d.name)
+      .join('g')
+      .attr('class', 'fs-city-row')
+      .attr(
+        'transform',
+        (d, i) => `translate(0,${margin.top + i * rowH})`
+      )
+      .attr('tabindex', 0)
+      .attr('role', 'button')
+      .attr(
+        'aria-pressed',
+        d => String(state.selectedCity === d.name)
+      )
+      .attr(
+        'aria-label',
+        d => `Select ${d.name}`
+      )
+      .on('mouseenter', (event, d) => {
+        highlightCity(d.name);
+      })
+      .on('mouseleave', () => {
+        highlightCity(null);
+      })
+      .on('focus', (event, d) => {
+        highlightCity(d.name);
+      })
+      .on('blur', () => {
+        highlightCity(null);
+      })
+      .on('click', (event, d) => {
+        selectCity(d.name);
+      })
+      .on('keydown', (event, d) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectCity(d.name);
+        }
+      });
+
+    rows.append('rect')
+      .attr('class', 'fs-city-row-bg')
+      .attr('x', 0)
+      .attr('y', 2)
+      .attr('width', width)
+      .attr('height', rowH - 4)
+      .attr('rx', 5)
+      .attr('fill', d =>
+        state.selectedCity === d.name
+          ? '#eee8f4'
+          : 'transparent'
+      );
+
+    // City numbers match the markers on the map.
+    rows.append('text')
+      .attr('class', 'fs-city-label')
+      .attr('x', 8)
+      .attr('y', rowH / 2 + 5)
+      .attr('text-anchor', 'start')
+      .text(d => `${d.index}. ${d.name}`);
+
+    // Horizontal guides
+    rows.append('line')
+      .attr('x1', x(hMin))
+      .attr('x2', x(axisMax))
+      .attr('y1', rowH / 2)
+      .attr('y2', rowH / 2)
+      .attr('stroke', '#e6e3de')
+      .attr('stroke-width', 1);
+
+    // Time-position dots
+    rows.filter(d => Number.isFinite(d.time))
+      .append('circle')
+      .attr('cx', d => x(d.time))
+      .attr('cy', rowH / 2)
+      .attr('r', d =>
+        state.selectedCity === d.name ? 7 : 5.5
+      )
+      .attr('fill', d =>
+        state.selectedCity === d.name
+          ? '#6f4b91'
+          : '#d18a32'
+      )
+      .attr('stroke', '#fff')
+      .attr('stroke-width', 1.5);
+
+    // Exact clearing times
+    rows.append('text')
+      .attr('class', 'fs-city-time')
+      .attr('x', width - margin.right + 8)
+      .attr('y', rowH / 2 + 1)
+      .text(d =>
+        Number.isFinite(d.time)
+          ? fmtTime(d.time)
+          : d.time === Infinity
+            ? 'Not by noon'
+            : 'No data'
+      );
+
+    if (state.mode === 'avg') {
+      rows.append('text')
+        .attr('class', 'fs-city-count')
+        .attr('x', width - margin.right + 8)
+        .attr('y', rowH / 2 + 14)
+        .text(d => `${d.observedDays}/${nDays} by noon`);
+    }
+
+    const axis = d3.axisBottom(x)
+      .tickValues(ticks)
+      .tickFormat(d => fmtTime(d))
+      .tickSize(4);
+
+    svg.append('g')
+      .attr('class', 'fs-city-axis')
+      .attr(
+        'transform',
+        `translate(0,${margin.top + data.length * rowH})`
+      )
+      .call(axis);
+
+    svg.append('text')
+      .attr('class', 'fs-city-axis-title')
+      .attr(
+        'x',
+        (margin.left + width - margin.right) / 2
+      )
+      .attr('y', height - 4)
+      .attr('text-anchor', 'middle')
+      .text('Time of first sun');
+
+    // Useful city information without a second map.
+    if (summary) {
+      const selected = data.find(
+        d => d.name === state.selectedCity
+      );
+
+      if (!selected) {
+        summary.textContent =
+          'Select a city to see when the sun appeared.';
+      } else {
+        const time = Number.isFinite(selected.time)
+          ? fmtTime(selected.time)
+          : selected.time === Infinity
+            ? 'Did not clear by noon'
+            : 'Insufficient data';
+
+        const coverage = state.mode === 'avg'
+          ? `First sun by noon on ${selected.observedDays} of ${nDays} days; ${selected.afterNoonDays} not by noon, ${selected.noDataDays} without data.`
+          : 'Estimated time of first sun on this day.';
+
+        summary.innerHTML = `
+        <strong>${selected.name} · ${time}</strong>
+        ${coverage}
+      `;
+      }
+    }
   }
 
   // ---------- update loops (each coalesced to at most once per animation frame) ----------
@@ -503,6 +970,7 @@ export function initFirstSun(root, data, opts = {}) {
   drawLegend();
   panels.forEach(renderPanel);
   writeTakeaway();
+  drawRing(null);
   refreshControls(); setPlayIcon();
 
   return {

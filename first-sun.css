@@ -1672,3 +1672,678 @@
     font-size: 16px;
   }
 }
+
+/* Clearer reading guide and legend for first-sun interpretation */
+.fs-howto {
+  margin: 0 0 12px;
+  max-width: 78ch;
+  padding: 10px 12px;
+  border-left: 3px solid #d99a3d;
+  background: #f7f5f0;
+  color: #393832;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fs-slider-label {
+  margin: 0 0 -5px 50px;
+  color: #55534d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fs-legend-title {
+  width: 100%;
+  color: #25241f;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: -3px;
+}
+
+.fs-legend-explain {
+  flex-basis: 100%;
+  margin: 0;
+  color: #66645f;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.fs-key-item strong {
+  color: #34332e;
+}
+
+.fs-tip {
+  max-width: min(230px, calc(100% - 12px));
+  white-space: normal;
+  line-height: 1.4;
+  padding: 7px 9px;
+  z-index: 5;
+}
+
+@media (max-width: 650px) {
+  .fs-slider-label {
+    margin-left: 0;
+    margin-bottom: -4px;
+  }
+
+  .fs-howto {
+    font-size: 12px;
+  }
+}
+
+
+/* ============================================================
+   Expanded coastal first-sun view: one regional map + city dot plot
+   ============================================================ */
+.fs-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.12fr) minmax(300px, .88fr);
+  align-items: start;
+  gap: clamp(18px, 2.5vw, 28px);
+}
+
+.fs-map-column,
+.fs-inset-column {
+  display: block !important;
+  min-width: 0;
+}
+
+.fs-maps {
+  display: block !important;
+  width: 100%;
+}
+
+.fs-panel {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.fs-panel figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 9px;
+  margin: 0 0 7px;
+}
+
+.fs-panel .fs-city {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.fs-panel .fs-sub {
+  font-size: 11px;
+  color: var(--fs-muted);
+}
+
+.fs-canvas-wrap canvas {
+  width: 100%;
+  height: auto;
+}
+
+.fs-inset-column {
+  padding-top: 2px;
+}
+
+.fs-inset-head {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: var(--fs-ink);
+}
+
+.fs-hint,
+.fs-map-note {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--fs-muted);
+  margin: 0 0 10px;
+}
+
+.fs-map-note {
+  margin: 8px 0 0;
+}
+
+.fs-city-chart {
+  width: 100%;
+  overflow: visible;
+}
+
+.fs-city-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.fs-city-row {
+  cursor: pointer;
+  outline: none;
+}
+
+.fs-city-row-bg {
+  stroke: transparent;
+}
+
+.fs-city-row:hover .fs-city-row-bg,
+.fs-city-row:focus-visible .fs-city-row-bg {
+  fill: #f5f3f8;
+  stroke: #b9a9cc;
+}
+
+.fs-city-label {
+  fill: var(--fs-ink);
+  font: 11px Inter, system-ui, sans-serif;
+}
+
+.fs-city-track {
+  fill: #eeece7;
+  stroke: none;
+}
+
+.fs-city-dot {
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.fs-city-time {
+  fill: var(--fs-ink);
+  font: 10px Inter, system-ui, sans-serif;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-city-axis path,
+.fs-city-axis line {
+  stroke: #c9c6bd;
+}
+
+.fs-city-axis text {
+  fill: var(--fs-muted);
+  font: 10px Inter, system-ui, sans-serif;
+}
+
+.fs-city-axis-title {
+  fill: var(--fs-muted);
+  font: 10px Inter, system-ui, sans-serif;
+}
+
+.fs-note {
+  max-width: 88ch;
+  margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .fs-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .fs-inset-column {
+    border-top: 1px solid var(--fs-line);
+    padding-top: 14px;
+  }
+
+  .fs-city-chart {
+    max-width: 520px;
+  }
+}
+
+@media (max-width: 420px) {
+  .fs-root {
+    padding: 12px;
+  }
+
+  .fs-city-label {
+    font-size: 10px;
+  }
+
+  .fs-city-time {
+    font-size: 9px;
+  }
+
+  .fs-hint,
+  .fs-map-note {
+    font-size: 10px;
+  }
+}
+
+/* Clickable city overview + focused detail panel */
+.fs-canvas-wrap canvas.fs-hover {
+  cursor: pointer;
+}
+
+.fs-city-detail {
+  margin: 12px 0 18px;
+  padding: 12px;
+  border: 1px solid var(--fs-line);
+  border-radius: 10px;
+  background: #fbfaf8;
+}
+
+.fs-detail-empty {
+  min-height: 132px;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  text-align: center;
+  color: var(--fs-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.fs-detail-title {
+  font-size: 15px;
+  font-weight: 750;
+  margin-bottom: 2px;
+}
+
+.fs-detail-stat {
+  font-size: 22px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+
+.fs-detail-stat span {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--fs-muted);
+}
+
+.fs-detail-canvas {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  background: #f5f5f2;
+}
+
+.fs-detail-caption {
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--fs-muted);
+}
+
+.fs-city-dot-key {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #252525;
+}
+
+
+/* Final presentation: uncluttered regional map + time-of-day city comparison */
+.fs-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.16fr) minmax(320px, .84fr);
+  align-items: start;
+  gap: clamp(18px, 2.4vw, 30px);
+}
+
+.fs-map-column,
+.fs-inset-column {
+  display: block !important;
+  min-width: 0;
+}
+
+.fs-maps {
+  display: block !important;
+  width: 100%;
+}
+
+.fs-panel {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.fs-canvas-wrap {
+  background: #edf2f4;
+  border: 1px solid #d8e0e4;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.fs-canvas-wrap canvas {
+  border-radius: 0;
+}
+
+.fs-canvas-wrap canvas.fs-hover {
+  cursor: pointer;
+}
+
+.fs-map-note {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--fs-muted);
+  margin-top: 8px;
+}
+
+.fs-inset-column {
+  padding: 12px 0 0;
+}
+
+.fs-inset-head {
+  font-size: 16px;
+  font-weight: 750;
+  margin-bottom: 5px;
+}
+
+.fs-hint {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--fs-muted);
+  margin-bottom: 12px;
+}
+
+.fs-city-chart {
+  width: 100%;
+  overflow: visible;
+}
+
+.fs-city-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.fs-city-row {
+  cursor: pointer;
+  outline: none;
+}
+
+.fs-city-row-bg {
+  stroke: transparent;
+}
+
+.fs-city-row:hover .fs-city-row-bg,
+.fs-city-row:focus-visible .fs-city-row-bg {
+  fill: #f5f2f7;
+  stroke: #c8b9d5;
+}
+
+.fs-city-label {
+  fill: var(--fs-ink);
+  font: 11px system-ui, sans-serif;
+}
+
+.fs-city-track {
+  stroke: #e6e4df;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.fs-city-range {
+  stroke: #d8a15b;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.fs-city-point {
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.fs-city-time {
+  fill: var(--fs-ink);
+  font: 10px system-ui, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-city-count {
+  fill: var(--fs-muted);
+  font: 8px system-ui, sans-serif;
+}
+
+.fs-now-line {
+  stroke: #6f4b91;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  opacity: .9;
+}
+
+.fs-now-label {
+  fill: #6f4b91;
+  font: 700 8px system-ui, sans-serif;
+  letter-spacing: .04em;
+}
+
+.fs-city-axis path,
+.fs-city-axis line {
+  stroke: #c9c6bd;
+}
+
+.fs-city-axis text {
+  fill: var(--fs-muted);
+  font: 9px system-ui, sans-serif;
+}
+
+.fs-city-axis-title {
+  fill: var(--fs-muted);
+  font: 10px system-ui, sans-serif;
+}
+
+.fs-city-detail {
+  margin: 12px 0 18px;
+  padding: 12px;
+  border: 1px solid var(--fs-line);
+  border-radius: 10px;
+  background: #fbfaf8;
+}
+
+.fs-detail-stat {
+  font-size: 22px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 3px;
+}
+
+.fs-detail-stat span {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--fs-muted);
+}
+
+.fs-detail-caption {
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--fs-muted);
+  line-height: 1.4;
+}
+
+@media (max-width: 800px) {
+  .fs-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .fs-inset-column {
+    border-top: 1px solid var(--fs-line);
+    padding-top: 14px;
+  }
+
+  .fs-city-chart {
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 520px) {
+  .fs-city-label {
+    font-size: 10px;
+  }
+
+  .fs-city-time {
+    font-size: 9px;
+  }
+
+  .fs-layout {
+    gap: 12px;
+  }
+}
+
+.fs-detail-empty {
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  text-align: center;
+  color: var(--fs-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+
+/* Final cleanup: city selection highlights the overview only; no inset map card. */
+.fs-city-chart {
+  margin-top: 2px;
+  width: 100%;
+}
+
+.fs-city-chart svg {
+  width: 100%;
+  max-width: 680px;
+  height: auto;
+}
+
+.fs-city-label {
+  font-size: 12px;
+}
+
+.fs-city-time {
+  font-size: 11px;
+}
+
+.fs-city-count {
+  font-size: 9px;
+}
+
+.fs-now-line {
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.fs-now-label {
+  font-size: 10px;
+  letter-spacing: .06em;
+}
+
+.fs-city-axis text {
+  font-size: 10px;
+}
+
+.fs-city-axis-title {
+  font-size: 11px;
+}
+
+.fs-canvas-wrap canvas.fs-hover {
+  cursor: crosshair;
+}
+
+
+/* Part 2: final layout overrides */
+.fs-root .fs-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start !important;
+  gap: 28px;
+}
+
+.fs-root .fs-map-column,
+.fs-root .fs-inset-column {
+  display: block !important;
+  align-self: start !important;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.fs-root .fs-inset-head {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.fs-root .fs-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+.fs-root .fs-city-chart {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.fs-root .fs-city-chart svg {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+
+.fs-root .fs-city-label {
+  font-size: 14px;
+}
+
+.fs-root .fs-city-time {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.fs-root .fs-city-count {
+  font-size: 11px;
+}
+
+.fs-root .fs-city-axis text {
+  font-size: 12px;
+}
+
+.fs-root .fs-city-axis-title {
+  font-size: 12px;
+}
+
+.fs-root .fs-city-summary {
+  background: #f7f6f2;
+  border-left: 3px solid #6f4b91;
+  padding: 12px 14px;
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  min-height: 65px;
+}
+
+.fs-root .fs-city-summary strong {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.fs-root .fs-takeaway {
+  font-size: 17px;
+  line-height: 1.5;
+  min-height: 0;
+  margin: 16px 0 24px;
+}
+
+.fs-root .fs-now-line,
+.fs-root .fs-now-label {
+  display: none !important;
+}
+
+@media (max-width: 850px) {
+  .fs-root .fs-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .fs-root .fs-inset-column {
+    border-top: 1px solid #ddd;
+    padding-top: 20px;
+  }
+}

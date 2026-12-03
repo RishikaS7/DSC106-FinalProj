@@ -5,11 +5,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>When does the coast finally see the sun?</title>
-    <link rel="stylesheet" href="../first-sun.css">
+    <link rel="stylesheet" href="first-sun.css">
     <style>
         body {
             font-family: system-ui, sans-serif;
-            max-width: 1040px;
+            max-width: 1180px;
             margin: 2rem auto;
             padding: 0 1.2rem;
             color: #1b2030;
@@ -40,27 +40,39 @@
     <section id="first-sun-section">
         <h2>When does the coast finally see the sun?</h2>
         <p class="lede">
-            An average cloud map hides the thing you actually care about: when to go outside.
-            Here, each spot is colored by the hour it first meets the sunny threshold.
-            Use the time slider to compare the two coasts, switch between individual days
-            and the June average, or hover over a spot to see its morning cloud conditions.
+            If you stood on the California coast at 8 AM, would the sky clear everywhere at once?
+            The coast looks like one place, but morning clouds do not necessarily clear at the same time
+            from San Francisco to San Diego. Move through a June morning, watch the estimated clearing
+            spread across the map, and compare when each of 11 coastal locations typically reaches its
+            first-clearing point.
         </p>
 
         <p class="threshold-note">
             <strong>How is first sun defined?</strong>
-            First sun is the estimated time when the chance of cloud cover first drops to 50% or below. In June average
-            mode, this is calculated using the average cloud chance across June. In Single day mode, it uses that day's
-            cloud chance. A location reaching this threshold does not necessarily mean the sky is completely clear.
+            We define first clearing as the first observed time cloud cover falls to 50% or below.
+            The map's June-average view uses the average cloud field across June; Single day uses that
+            day's observations. For the city comparison, each day's typical time is the median crossing
+            time across valid coastal satellite cells in that city's measurement box; June average is the
+            mean of those daily medians. The satellite's first usable scan is 6 AM, and the final scan is
+            noon. This is an estimate of cloud clearing, not a direct measurement of sunlight at ground
+            level or proof that the sky is completely clear.
         </p>
 
         <div id="first-sun"></div>
+        <p class="threshold-note">
+            <strong>What to take away:</strong>
+            “First sun” is not one coastwide moment. The map reveals where cloud cover crosses the
+            same threshold at different times, while the city comparison turns those local patterns
+            into a fair, easy-to-read comparison. Together, the map and time plot show why a single
+            regional average can hide meaningful differences along the coast.
+        </p>
     </section>
 
     <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
     <script type="module">
-        import { loadFirstSunData } from '../first-sun-data.js';
-        import { initFirstSun } from '../first-sun.js';
+        import { loadFirstSunData } from './first-sun-data.js';
+        import { initFirstSun } from './first-sun.js';
 
         const root = document.querySelector('#first-sun');
         try {
