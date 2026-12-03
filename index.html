@@ -960,6 +960,12 @@
     .chapter-nav + .prose { margin-top: 44px; }
     .figure, #view-from-space .figure { max-width: 680px; }
     .explorer { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    /* Part 1: map and line graph side by side (stacks on narrow screens) */
+    #view-from-space .figure.wide { max-width: 980px; }
+    @media (min-width: 781px) {
+      #map-card .explorer { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: center; }
+      #places-card .multiples { grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* 15 places = 5 x 3 */
+    }
     .ex-left, .ex-right { min-width: 0; }
     .ex-left .map-wrap { max-width: 500px; margin-inline: auto; }
     .fig-card { padding: 18px; border-radius: 16px; box-shadow: 0 6px 24px #2037460a; min-width: 0; }
@@ -1033,7 +1039,7 @@
       </p>
     </div>
 
-    <div class="figure">
+    <div class="figure wide">
       <div class="fig-card" id="map-card">
         <p class="fig-title">The marine layer by the hour</p>
         <p class="fig-sub">Hover the map to read any location. Click on the white dots to compare different cities.</p>
@@ -1071,10 +1077,7 @@
             <div class="map-wrap"><canvas id="map"></canvas><svg id="map-overlay"></svg></div>
             <div class="map-key"><span>Clear</span><span class="ramp"></span><span id="key-right">Cloudy</span></div>
           </div>
-          <div style="text-align:center">
-            <button type="button" id="chart-toggle" aria-expanded="false" aria-controls="linked-chart">Show line graph ↓</button>
-          </div>
-          <div class="ex-right" id="linked-chart" hidden>
+          <div class="ex-right" id="linked-chart">
             <div class="chart-head">
               <span class="chart-badge" id="chart-badge">June average</span>
               <label class="place-pick">Compare with
@@ -1117,7 +1120,7 @@
       <p>June Gloom isn't only a San Francisco and San Diego thing, so we measured 13 more places the same way.</p>
     </div>
 
-    <div class="figure">
+    <div class="figure wide">
       <div class="fig-card" id="places-card">
         <p class="fig-title">The morning cycle down the coast</p>
         <p class="fig-sub">June average, % of each place's land under cloud from 6 AM to noon. Dashed line = 25%.</p>
@@ -1331,6 +1334,8 @@
     Data: NOAA GOES-18 ABI Level-2 Clear Sky Mask (ABI-L2-ACMC), June 2025.<br>
     Source Code: <a href=https://github.com/RishikaS7/DSC106-FinalProj>GitHub</a>
   </footer>
+
+  <div class="tooltip" id="tip"></div>
 
   <script>
     // =====================================================================
@@ -1789,17 +1794,6 @@
     })();
   </script>
   <script src="day-by-day.js"></script>
-  <script>
-    (() => {
-      const button = document.getElementById('chart-toggle');
-      const chart = document.getElementById('linked-chart');
-      button.addEventListener('click', () => {
-        chart.hidden = !chart.hidden;
-        button.setAttribute('aria-expanded', String(!chart.hidden));
-        button.textContent = chart.hidden ? 'Show line graph ↓' : 'Hide line graph ↑';
-      });
-    })();
-  </script>
 </body>
 
 </html>
