@@ -959,7 +959,8 @@
     .chapter-nav a { font: 700 12px/1.5 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
     .chapter-nav a:hover, .chapter-nav a:focus-visible { color: #a64b20; text-decoration: underline; }
     .chapter-nav + .prose { margin-top: 44px; }
-    .figure, #view-from-space .figure { max-width: 680px; }
+    /* every text block and figure shares the width of the Part 1 figures */
+    .prose, .figure, #view-from-space .figure { max-width: 980px; }
     .explorer { grid-template-columns: minmax(0, 1fr); gap: 24px; }
     /* Part 1: map and line graph side by side (stacks on narrow screens) */
     #view-from-space .figure.wide { max-width: 980px; }
