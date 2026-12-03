@@ -10,27 +10,60 @@ body{margin:0;background:#fbfaf7;color:#121212;font:16px/1.6 system-ui,sans-seri
   .marcus-key span::before { content:""; display:inline-block; width:12px; height:12px; margin-right:6px; vertical-align:-1px; background:var(--key); border-radius:2px; }
   .marcus-key .marcus-tie::before { width:6px; height:6px; border-radius:50%; vertical-align:1px; }
   .marcus-tooltip { position:fixed; z-index:20; pointer-events:none; max-width:min(310px, calc(100vw - 24px)); padding:10px 12px; background:#fff; color:#202c39; border:1px solid #d4d8da; border-radius:8px; box-shadow:0 4px 16px #0002; font:13px/1.6 system-ui,sans-serif; }
-</style></head><body><section id="part-3">
-  <div class="prose">
-    <div class="part-head"><span class="num">03</span><span class="label">Day by day</span></div>
-    <h2>Which city is actually cloudier day to day?</h2>
-    <p>We’ve looked at when the sun first comes out. Now let’s compare the two cities on each morning in June.</p>
-    <p>At noon, San Francisco had more cloud cover than San Diego on 18 of the 30 days. However, on some days when San Diego was cloudier, the difference was much larger. Those days brought San Diego’s average cloud cover at noon to 21.4%, slightly above San Francisco’s 20.7%.</p>
-    <p>Press play or move the slider to compare the cities from 6 AM to noon. Each bar represents one day. Blue means San Francisco was cloudier, and orange means San Diego was cloudier. Longer bars show bigger differences. Hover over a day to see the cloud cover for both cities.</p>
-  </div>
-  <div class="figure"><div class="fig-card">
-    <p class="fig-title">Which city is cloudier on each day?</p>
-    <p class="fig-sub">Press play or move the slider to compare 6 AM–noon PDT. Hover, tap, or focus a day for exact values.</p>
-    <div class="marcus-key" aria-label="Chart legend"><span style="--key:#2a78d6">SF cloudier</span><span style="--key:#eb6834">SD cloudier</span><span class="marcus-tie" style="--key:#65717a">Dot at zero = tie</span></div>
-    <div class="controls"><button id="marcus-play" class="play" type="button" aria-label="Play morning comparison" aria-pressed="false" disabled>▶</button><label for="marcus-hour">Hour (PDT)</label>
-      <input id="marcus-hour" type="range" min="6" max="12" step="1" value="12">
-      <output id="marcus-hour-label" for="marcus-hour" class="time-readout">Noon</output></div>
-    <p id="marcus-summary" aria-live="polite"></p>
-    <svg id="marcus-chart" role="group" aria-label="Daily difference in San Diego minus San Francisco cloud cover" viewBox="0 0 860 830">
-    </svg>
-    <p id="marcus-detail" aria-live="polite">Select a row to inspect a day.</p>
-    <p id="marcus-error" role="alert"></p>
-  </div><p class="fig-note">Source: NOAA GOES-18 coastal cloud-cover observations. Source hours are UTC; PDT = UTC−7.
-    This comparison focuses on 6 AM–noon PDT; see Part 1 for overnight patterns. Differences are SD minus SF in percentage points. Percentages measure cloud cover, not exact clearing time.
-    Counts describe these 30 days and these study regions.</p></div>
-</section><script src="../day-by-day.js"></script></body></html>
+</style><link rel="stylesheet" href="day-by-day.css">
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="city-cloud-data.js"></script>
+</head><body>  <section id="part-3">
+    <div class="prose">
+      <div class="part-head"><span class="num">03</span><span class="label">Day by day</span></div>
+      <h2>Is one city cloudier every day?</h2>
+      <p>The earlier sections showed average cloud coverage and when different places begin to clear. But does one city have more clouds every day, or do a few very cloudy days raise its average?</p>
+      <p>Start with San Francisco and San Diego, then choose other cities to compare. Move the slider from 6 AM to noon to see how the daily differences change. Inland cities are also available for comparison.</p>
+    </div>
+    <div class="figure"><div class="fig-card">
+      <p class="fig-title">Which city is cloudier on each day?</p>
+      <p class="fig-sub">One row per June day. Blue bars extend left; orange bars extend right. Longer bars mean a larger difference.</p>
+      <div class="marcus-city-pickers">
+        <label class="marcus-blue"><span class="marcus-picker-label"><i aria-hidden="true"></i>City 1</span><select id="marcus-city-left" disabled aria-label="Blue, left comparison city"></select></label>
+        <label class="marcus-orange"><span class="marcus-picker-label"><i aria-hidden="true"></i>City 2</span><select id="marcus-city-right" disabled aria-label="Orange, right comparison city"></select></label>
+      </div>
+      <div class="controls">
+        <button id="marcus-play" class="play" type="button" aria-label="Play morning comparison" aria-pressed="false" disabled>▶</button>
+        <label for="marcus-hour">Hour (PDT)</label>
+        <div class="marcus-slider-wrap">
+          <input id="marcus-hour" type="range" min="6" max="12" step="1" value="12" disabled>
+          <div class="marcus-slider-ends" aria-hidden="true"><span>6 AM</span><span>Noon</span></div>
+        </div>
+        <output id="marcus-hour-label" for="marcus-hour" class="time-readout">Noon</output>
+      </div>
+      <div class="marcus-legend" role="group" aria-label="Chart legend">
+        <span><i class="marcus-swatch" style="background:#2a78d6" aria-hidden="true"></i><span id="marcus-legend-left">San Francisco cloudier</span></span>
+        <span><i class="marcus-swatch" style="background:#eb6834" aria-hidden="true"></i><span id="marcus-legend-right">San Diego cloudier</span></span>
+        <span><i class="marcus-equal" aria-hidden="true"></i>Equal coverage</span>
+        <span id="marcus-missing-note" hidden>× Missing observation pair</span>
+      </div>
+      <p class="marcus-scroll-hint">Swipe horizontally to read the full chart.</p>
+      <div class="marcus-chart-scroll" tabindex="0" role="region" aria-label="Daily differences chart; scroll horizontally on small screens">
+        <svg id="marcus-chart" role="group" aria-label="Daily cloud coverage difference" viewBox="0 0 860 1000"></svg>
+      </div>
+      <div id="marcus-summary" aria-live="polite" aria-atomic="true">
+        <div class="marcus-stats-grid">
+          <div class="marcus-stat marcus-blue"><strong id="marcus-name-left">San Francisco</strong><span>Cloudier on <b id="marcus-count-left">—</b> of <span id="marcus-total-left">30</span> days</span><span><b id="marcus-mean-left">—</b> average coverage</span></div>
+          <div class="marcus-stat marcus-orange"><strong id="marcus-name-right">San Diego</strong><span>Cloudier on <b id="marcus-count-right">—</b> of <span id="marcus-total-right">30</span> days</span><span><b id="marcus-mean-right">—</b> average coverage</span></div>
+        </div>
+        <p id="marcus-count-note" class="marcus-meta"></p>
+      </div>
+      <p id="marcus-insight" class="marcus-insight" aria-live="polite">Loading the daily comparison…</p>
+      <p id="marcus-detail" class="marcus-sr-only" aria-live="polite">Hover, tap, or focus a row to inspect a day.</p>
+      <p id="marcus-error" role="alert"></p>
+    </div>
+    <p class="fig-note marcus-source">Source: NOAA GOES-18, June 2025.</p>
+    <details class="marcus-methods">
+      <summary>Data and methods</summary>
+      <p>Uses the same unsmoothed 0.03° satellite grid and California land cells inside each city box as Part 1. Snapshots cover 6 AM–noon PDT (UTC−7).</p>
+      <p>Differences are City 2 minus City 1, in percentage points. Missing pairs are excluded from both counts and averages, rather than filled with zero. A dot at zero means equal coverage.</p>
+      <p>City boxes differ in size. These selected regions do not represent every California city or measure exact marine-layer clearing time.</p>
+    </details>
+    </div>
+  </section>
+<script src="../day-by-day.js"></script></body></html>
