@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Who Gets the Sun First?</title>
+  <title>June Gloom Along the California Coast</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -931,27 +931,87 @@
       --fs-line: var(--rule);
       --fs-accent: var(--ink);
     }
+
+    /* Editorial redesign — overrides only; original chart styles remain above. */
+    :root {
+      --page: #f7f8f6;
+      --surface: #ffffff;
+      --ink: #203746;
+      --ink2: #405563;
+      --muted: #657580;
+      --rule: #dbe3e5;
+    }
+    header.hero {
+      max-width: none;
+      padding: 88px 24px 76px;
+      color: #fffaf0;
+      background: radial-gradient(ellipse at 85% 12%, #eac48b55, transparent 40%),
+        linear-gradient(165deg, #203e55 0%, #466b80 56%, #7897a5 100%);
+      position: relative;
+    }
+    header.hero h1 { max-width: 680px; margin: 0 auto 22px; font-size: clamp(40px, 7vw, 70px); }
+    header.hero .kicker { color: #ffe0aa; letter-spacing: .15em; }
+    header.hero .dek { max-width: 648px; margin: 0 auto 24px; color: #f2f5f5; }
+    header.hero .byline, header.hero .byline b { color: #f0f4f5; }
+    .chapter-nav { background: #fff; border-bottom: 1px solid var(--rule); }
+    .chapter-nav .prose { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; padding-top: 14px; padding-bottom: 14px; }
+    .chapter-nav a { font: 700 12px/1.5 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
+    .chapter-nav a:hover, .chapter-nav a:focus-visible { color: #a64b20; text-decoration: underline; }
+    .chapter-nav + .prose { margin-top: 44px; }
+    .figure, #view-from-space .figure { max-width: 680px; }
+    .explorer { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .ex-left, .ex-right { min-width: 0; }
+    .ex-left .map-wrap { max-width: 500px; margin-inline: auto; }
+    .fig-card { padding: 18px; border-radius: 16px; box-shadow: 0 6px 24px #2037460a; min-width: 0; }
+    .fig-title { letter-spacing: -.015em; }
+    .fig-note { margin-top: 14px; }
+    .part-head { border-top-color: #7694a3; margin-top: 72px; }
+    .part-head .label { font-size: 16px; }
+    #chart-toggle { font: 600 13px var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+    #chart-toggle:hover { background: #edf2f3; }
+    #chart-toggle:focus-visible { outline: 2px solid var(--sf); outline-offset: 2px; }
+    #linked-chart[hidden] { display: none; }
+    .part-head .num { color: #a64b20; }
+    .part-head.todo .num { color: var(--axis); }
+    .prose h3 { font-size: clamp(24px, 4vw, 30px); line-height: 1.25; margin: 24px 0 16px; }
+    .takeaway { background: #e8eff0; border-top: 1px solid #c8d8dd; }
+    .takeaway .part-head { margin-top: 36px; }
+    footer.prose { padding-top: 32px; padding-bottom: 48px; }
+    @media (max-width: 480px) {
+      header.hero { padding: 56px 16px 48px; }
+      .fig-card { padding: 12px; }
+      .chapter-nav .prose { gap: 8px 14px; }
+      .part-head { margin-top: 52px; }
+    }
   </style>
 </head>
 
 <body>
 
   <header class="hero">
-    <p class="kicker">DSC 106 · An explorable explanation</p>
-    <h1>Who Gets the Sun First?</h1>
-    <p class="dek">Every June, low cloud covers the California coast in the mornings.
-      We tracked it every hour with satellite data to see whether San Francisco or San Diego gets more "June Gloom."
-    </p>
+    <h1>June Gloom Along the California Coast</h1>
+    <p class="dek">For many Californians, waking up to gray skies in June is a familiar experience. But how easily can we explain why June Gloom occurs, where it is most prevalent, and when it finally gives way to sunshine? Using satellite observations, we explore how this phenomenon unfolds along the California coast.</p>
     <p class="byline">By <b>Rishika Sahu</b>, <b>Natalie Wu</b>, <b>Marcus de Ramos</b> and <b>Yagnasri Chilukuri</b>
     </p>
   </header>
 
+  <nav class="chapter-nav" aria-label="Article chapters">
+    <div class="prose">
+      <a href="#view-from-space">View from space</a>
+      <a href="#part-2">First sun</a>
+      <a href="#part-3">Day by day</a>
+      <a href="#part-4">From sunrise to sunset</a>
+      <a href="#takeaway">The takeaway</a>
+    </div>
+  </nav>
+
+
   <div class="prose">
     <p class="lead">Coastal California is usually overcast on June mornings with a pattern called <em>June Gloom.</em>
-      It is usually linked to Northern California and the fog that rolls in under the Golden Gate Bridge, but San
-      Diego residents have also reported mornings that are just as gray. This analysis compares how much of June each
-      city spends under cloud and when each one typically
-      clears.</p>
+      Some people link it to Northern California and the fog that rolls in under the Golden Gate Bridge, but San
+      Diego residents have also reported mornings that are just as gray. This exploration compares the differences in 
+      June Gloom across many coastal cities in California, allowing you to understand when and where gloomy conditions form 
+      and how different these locations are from each other.</p>
   </div>
 
   <!-- =====================================================================
@@ -959,7 +1019,7 @@
      ===================================================================== -->
   <section id="view-from-space">
     <div class="prose">
-      <div class="part-head"><span class="num">01</span><span class="label">The view from space</span></div>
+      <div class="part-head"><span class="label">View from space</span></div>
       <h3>Understanding the Marine Layer</h3>
       <p> The gloom, more technically known as the <em>marine layer</em>, is created when cold ocean water cools the air
         above and a warmer layer higher up
@@ -1011,7 +1071,10 @@
             <div class="map-wrap"><canvas id="map"></canvas><svg id="map-overlay"></svg></div>
             <div class="map-key"><span>Clear</span><span class="ramp"></span><span id="key-right">Cloudy</span></div>
           </div>
-          <div class="ex-right">
+          <div style="text-align:center">
+            <button type="button" id="chart-toggle" aria-expanded="false" aria-controls="linked-chart">Show line graph ↓</button>
+          </div>
+          <div class="ex-right" id="linked-chart" hidden>
             <div class="chart-head">
               <span class="chart-badge" id="chart-badge">June average</span>
               <label class="place-pick">Compare with
@@ -1031,30 +1094,25 @@
         </div>
         <p id="error" role="alert"></p>
       </div>
-      <p class="fig-note">Source: NOAA GOES-18 ABI Level-2 Clear Sky Mask, one scan per hour, June 2025, regridded to
-        0.03° (~3 km) and
-        lightly smoothed for display; percentages use the unsmoothed pixels. Boxes mark the coastal land we measure for
-        each city; white dots are other places you can compare. Times are Pacific Daylight Time.
-      </p>
     </div>
 
     <div class="prose">
-      <p>The ocean is cloudy almost every hour, while inland California is almost always clear because the shallow
-        marine layer gets blocked by coastal mountains. So most of the changes happen in a thin strip along the coast,
+      <p>The ocean is cloudy almost every hour, while inland California is almost always clear. This is because the shallow
+        marine layer gets blocked by coastal mountains. Because of this, most of the changes happen in a thin strip along the coast,
         which is where most people live.</p>
       <p>On an <button class="go" data-day="avg" data-slot="8">average June morning at 6 AM</button>, only about a
-        quarter to a third of each city's coast is cloudy, but single days can vary a lot more. For examople,on
+        quarter to a third of each city's coast is cloudy, but single days can vary a lot more. For example, on
         <button class="go" data-day="14" data-slot="8">June 14 at 6 AM,</button> clouds covered 91% of San Diego's coast
         and 58% of San Francisco's,
         <button class="go" data-day="14" data-slot="9">but an hour later</button>, San Francisco's coast was completely
         clear while San Diego's was still mostly cloudy.
       </p>
-      <p>If you select June average on the line chart next to the map, San Diego stays a
+      <p>If you select "June average" above the map and open the line graph, San Diego stays a
         few points cloudier than San Francisco at every hour from sunrise to noon, so the
         gloom is actually worse in San Diego than in the Bay Area.</p>
       <p class="aside-note">One thing to note is that the shaded hours before sunrise (about 5:45 AM) are less reliable
         since the
-        satellite can't use visible light at night causing the fog to look very similar to the ocean.</p>
+        satellite can't use visible light at night, causing the fog to look very similar to the ocean.</p>
       <h3>Beyond San Francisco and San Diego</h3>
       <p>June Gloom isn't only a San Francisco and San Diego thing, so we measured 13 more places the same way.</p>
     </div>
@@ -1084,7 +1142,6 @@
             and Temecula stay under 15% all morning because the coastal mountains block most of the marine layer.</p>
         </details>
       </div>
-      <p class="fig-note">Same satellite data as the map. Each place is the land inside a small box around the city.</p>
     </div>
   </section>
 
@@ -1093,9 +1150,9 @@
      ===================================================================== -->
   <section id="part-2">
     <div class="prose">
-      <div class="part-head"><span class="num">02</span><span class="label">First sun</span></div>
+      <div class="part-head"><span class="label">First sun</span></div>
       <h3>When does the coast actually see the sun?</h3>
-      <p>Part 1 showed how cloud coverage changes across each coast throughout the day, but doesn't
+      <p>We explained how cloud coverage changes across each coast throughout the day, but this doesn't
         tell us when each location actually begins to clear. To explore this, we shift our focus from how cloudy a
         location is to when it first experiences clearer skies. As mentioned before, NOAA's GOES-18 satellite captures
         images of the West Coast every few minutes, recording cloud conditions for each 2 km pixel. However, this means
@@ -1121,9 +1178,6 @@
           longer it has been in the sun.</p>
         <div id="first-sun"></div>
       </div>
-      <p class="fig-note">Source: NOAA GOES-18 ABI Level-2 Clear Sky Mask, one scan per hour, June 2025, regridded to
-        0.03° (~3 km).
-        First sun is interpolated between hourly scans. Times are Pacific Daylight Time.</p>
     </div>
   </section>
   <script type="module">
@@ -1156,9 +1210,9 @@
     <link rel="stylesheet" href="marcus-vis/day-by-day.css">
     <script src="marcus-vis/city-cloud-data.js"></script>
     <div class="prose">
-      <div class="part-head"><span class="num">03</span><span class="label">Day by day</span></div>
+      <div class="part-head"><span class="label">Day by day</span></div>
       <h3>Is one city cloudier every day?</h3>
-      <p>The earlier sections showed average cloud coverage and when different places begin to clear. But does one city have more clouds every day, or do a few very cloudy days raise its average?</p>
+      <p>The earlier sections showed average cloud coverage and when different places begin to clear. But does one city have more clouds every day, or do a few very cloudy days raise its average? To explore this, we compare daily cloud coverage between two of the 15 California city regions.</p>
       <p>Start with San Francisco and San Diego, then choose other cities to compare. Move the slider from 6 AM to noon to see how the daily differences change. Inland cities are also available for comparison.</p>
     </div>
     <div class="figure"><div class="fig-card">
@@ -1198,13 +1252,15 @@
       <p id="marcus-detail" class="marcus-sr-only" aria-live="polite">Hover, tap, or focus a row to inspect a day.</p>
       <p id="marcus-error" role="alert"></p>
     </div>
-    <p class="fig-note marcus-source">Source: NOAA GOES-18, June 2025.</p>
     <details class="marcus-methods">
-      <summary>Data and methods</summary>
-      <p>Uses the same unsmoothed 0.03° satellite grid and California land cells inside each city box as Part 1. Snapshots cover 6 AM–noon PDT (UTC−7).</p>
+      <summary>Methods</summary>
       <p>Differences are City 2 minus City 1, in percentage points. Missing pairs are excluded from both counts and averages, rather than filled with zero. A dot at zero means equal coverage.</p>
       <p>City boxes differ in size. These selected regions do not represent every California city or measure exact marine-layer clearing time.</p>
     </details>
+    </div>
+    <div class="prose">
+      <p>In the starting comparison at noon, San Francisco was cloudier on 13 days, San Diego on 12, and five were tied. Yet San Diego had higher average coverage: 21.4%, compared with San Francisco’s 18.3%. The days when San Diego was cloudier had larger differences overall, enough to outweigh San Francisco’s slightly higher count.</p>
+      <p>This shows why the average alone does not tell the whole story. Comparing how often a city is cloudier with how much cloudier it gets helps explain the daily variation behind June’s overall pattern.</p>
     </div>
   </section>
 
@@ -1216,54 +1272,65 @@
      ===================================================================== -->
   <section id="part-4">
     <div class="prose">
-      <div class="part-head todo"><span class="num">04</span><span class="label">Coming soon</span></div>
-      <div class="placeholder">Yagna's section goes here</div>
+      <div class="part-head"><span class="label">From sunrise to sunset</span></div>
+      <h3>What happens after the morning gloom?</h3>
+      <p>So far, we have focused on how the coast clears in the morning. But clearer skies at noon do not necessarily mean clear skies at sunset. By extending our observations to all 24 hours of the day, we can explore when clouds disappear and when they return along the California coast.</p>
+      <p>Press play or move the time slider to watch cloud coverage change throughout June. Each square represents one day in a coastal city, with warmer colors indicating clearer conditions and cooler colors indicating greater cloud coverage. The cities are arranged from north to south, and you can select specific cities to compare.</p>
+    </div>
+    <div class="figure">
+      <iframe id="sunset-frame" src="yagna-vis/index.html" title="Interactive hourly coastal cloud cover heatmap" style="display:block;width:100%;height:470px;border:0;" ></iframe>
+    </div>
+    <div class="prose">
+      <p>Try comparing the same cities at sunrise and sunset. The heatmap makes it possible to distinguish recurring patterns from unusually cloudy days without losing sight of individual observations.</p>
+      <p class="aside-note">Cloud coverage is an indicator of potential sunrise and sunset viewing conditions, not a direct measurement of visibility or sunlight. The satellite also measures clouds beyond those associated with the marine layer.</p>
     </div>
   </section>
+  <script>
+    (() => {
+      const frame = document.getElementById('sunset-frame');
+      let observer;
+      function fitFrame() {
+        try {
+          const doc = frame.contentDocument;
+          const main = doc.querySelector('main');
+          if (!main) return;
+          const fit = () => {
+            const panel = doc.querySelector('.picker[open] .panel');
+            const height = Math.ceil(Math.max(main.getBoundingClientRect().bottom, panel ? panel.getBoundingClientRect().bottom + 12 : 0));
+            if (height > 0 && Math.abs(frame.clientHeight - height) > 1) frame.style.height = height + 'px';
+          };
+          observer?.disconnect();
+          observer = new ResizeObserver(fit);
+          observer.observe(main);
+          doc.addEventListener('toggle', () => {
+            const panel = doc.querySelector('.picker[open] .panel');
+            if (panel) frame.style.height = Math.ceil(Math.max(main.getBoundingClientRect().bottom, panel.getBoundingClientRect().bottom + 12)) + 'px';
+            else fit();
+          }, true);
+          fit();
+        } catch (error) { console.warn('Sunset frame sizing:', error); }
+      }
+      frame.addEventListener('load', fitFrame);
+    })();
+  </script>
 
   <!-- =====================================================================
      TAKEAWAY: the "therefore" of the story
      ===================================================================== -->
   <section class="takeaway" id="takeaway">
     <div class="prose">
-      <div class="part-head"><span class="num">→</span><span class="label">The takeaway</span></div>
-      <h3>June Gloom isn't just a Bay Area thing. San Francisco is gray on more mornings,
-        but San Diego's gray mornings are heavier, so its coast ends up cloudier on average.</h3>
-      <p>From the map in Part 1, San Diego's coast is cloudier than San Francisco's on average at every hour from
-        6 AM to noon, but Part 3 shows that this is not because San Diego is gray more often. At noon, San Francisco
-        was the cloudier city on 18 of 30 days. San Diego's average is increased by a few mornings like early
-        June while San Francisco's was nearly clear.</p>
-      <p>Looking at the monthly average would have concluded that San Diego is a little cloudier, but by looking hour by
-        hour and
-        day by day you can see the real pattern. San Francisco is gloomy more often and San Diego is gloomier when it
-        happens.</p>
-
-      <h3 id="demo">Watch the 2-minute demo</h3>
-      <!-- Paste the YouTube video ID (the part after "v=" in the URL) into data-youtube-id. -->
-      <div class="video-embed" data-youtube-id="">
-        <p class="soon">Demo video coming soon</p>
-      </div>
+      <div class="part-head"><span class="label">The takeaway</span></div>
+      <h3>June Gloom is more than just a cloudy morning.</h3>
+      <p>June Gloom is not exclusive to Northern or Southern California. Oceanside, San Diego and Monterey experience some of the gloomiest mornings among the locations we studied, while inland cities remain relatively clear. Even neighboring coastal locations can begin to clear at different times.</p>
+      <p>How often a city is cloudy matters just as much as how cloudy it gets. At noon, San Francisco was cloudier than San Diego on 13 days, compared with 12 days for San Diego and five ties. Yet San Diego had higher average cloud coverage (21.4% versus 18.3%). A few larger differences can outweigh many smaller ones.</p>
+      <p>By looking beyond monthly averages and exploring individual days across a full 24-hour cycle, we can better understand how cloud coverage varies by location and time. Whether you are planning a morning at the beach or hoping to catch a sunset, where and when you look matters.</p>
     </div>
   </section>
 
   <footer class="prose">
-    Data: NOAA GOES-18 ABI Level-2 Clear Sky Mask (ABI-L2-ACMC), June 2025. Satellite timestamps are UTC; all times
-    shown are PDT (UTC−7). "Coastal land" = land pixels inside each city's box (SF: 37.60–37.90°N, 122.35–122.55°W;
-    SD: 32.65–33.00°N, 117.10–117.30°W). Basemap: US Census via us-atlas. Built with D3.
+    Data: NOAA GOES-18 ABI Level-2 Clear Sky Mask (ABI-L2-ACMC), June 2025.<br>
+    Source Code: <a href=https://github.com/RishikaS7/DSC106-FinalProj>GitHub</a>
   </footer>
-
-  <div class="tooltip" id="tip"></div>
-  <script>
-    // Demo video: fill in data-youtube-id on .video-embed to show the player.
-    document.querySelectorAll('.video-embed').forEach(box => {
-      const id = (box.dataset.youtubeId || '').trim();
-      if (!id) return;
-      box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}"
-        title="Demo video" loading="lazy" allowfullscreen
-        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>`;
-    });
-  </script>
-
 
   <script>
     // =====================================================================
@@ -1497,14 +1564,14 @@
         }
 
         // ---- linked chart ----
-        const CW = 460, CH = 410, m = { top: 26, right: 40, bottom: 44, left: 40 };
+        const CW = 560, CH = 410, m = { top: 26, right: 40, bottom: 44, left: 40 };
         const svg = d3.select("#box-chart").attr("viewBox", `0 0 ${CW} ${CH}`);
         const x = d3.scaleLinear().domain([0, 14]).range([m.left, CW - m.right]);
         const y = d3.scaleLinear().domain([0, 100]).range([CH - m.bottom, m.top]);
         svg.append("rect").attr("x", x(0)).attr("y", m.top).attr("width", x(SUNRISE_SLOT) - x(0))
           .attr("height", CH - m.top - m.bottom).attr("fill", "var(--night)");
         svg.append("text").attr("class", "note-label").attr("x", x(0) + 6).attr("y", m.top + 13)
-          .text("Night · less reliable");
+          .text("Night (less reliable)");
         svg.append("text").attr("class", "axis-label").attr("x", 0).attr("y", 10).text("% of coast cloudy");
         svg.append("g").attr("class", "grid").attr("transform", `translate(${m.left},0)`)
           .call(d3.axisLeft(y).tickValues([0, 25, 50, 75, 100]).tickSize(-(CW - m.left - m.right)).tickFormat(""));
@@ -1512,10 +1579,9 @@
           .call(d3.axisLeft(y).tickValues([0, 25, 50, 75, 100]).tickFormat(d => d + "%").tickSize(0).tickPadding(8))
           .call(g => g.select(".domain").remove());
         svg.append("g").attr("class", "axis").attr("transform", `translate(0,${CH - m.bottom})`)
-          .call(d3.axisBottom(x).tickValues(d3.range(0, 15, 2)).tickFormat(s => slotToPdt(s) === 12 ? "noon" :
-            `${slotToPdt(s) % 12 || 12}${slotToPdt(s) < 12 ? "a" : "p"}`).tickSize(0).tickPadding(10));
+          .call(d3.axisBottom(x).tickValues(d3.range(0, 15, 2)).tickFormat(s => fmtHour(slotToPdt(s))).tickSize(0).tickPadding(10));
         svg.append("text").attr("class", "axis-label").attr("x", (m.left + CW - m.right) / 2).attr("y", CH - 4)
-          .attr("text-anchor", "middle").text("Hour (PDT) · click or drag here to move the map");
+          .attr("text-anchor", "middle").text("Hour (PDT)");
 
         const line = d3.line().defined(d => d.pct != null).x(d => x(d.slot)).y(d => y(d.pct));
         const avgLines = svg.append("g"), dayLines = svg.append("g"), labels = svg.append("g");
@@ -1723,6 +1789,17 @@
     })();
   </script>
   <script src="day-by-day.js"></script>
+  <script>
+    (() => {
+      const button = document.getElementById('chart-toggle');
+      const chart = document.getElementById('linked-chart');
+      button.addEventListener('click', () => {
+        chart.hidden = !chart.hidden;
+        button.setAttribute('aria-expanded', String(!chart.hidden));
+        button.textContent = chart.hidden ? 'Show line graph ↓' : 'Hide line graph ↑';
+      });
+    })();
+  </script>
 </body>
 
 </html>
