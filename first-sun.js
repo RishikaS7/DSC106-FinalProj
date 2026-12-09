@@ -21,6 +21,22 @@ const COASTAL_PLACES = [
   { name: 'San Diego', lat: [32.65, 33.00], lon: [-117.30, -117.10] },
 ];
 
+// Well-known spots shown as labeled dots once the map is zoomed in. [name, lat, lon] (approximate).
+// Hovering one shows the estimated first sun for the map cell it sits in.
+const LOCAL_SPOTS = {
+  'San Francisco': [['Golden Gate Bridge', 37.8199, -122.4783], ['Ocean Beach', 37.7594, -122.5107], ['Ferry Building', 37.7955, -122.3937], ['Mission District', 37.7599, -122.4148], ['SFO', 37.6213, -122.3790]],
+  'Santa Cruz': [['Natural Bridges', 36.9500, -122.0570], ['Downtown', 36.9741, -122.0308], ['Wharf', 36.9573, -122.0177], ['UC Santa Cruz', 36.9916, -122.0583], ['Capitola', 36.9752, -121.9533]],
+  'Monterey': [['Pacific Grove', 36.6270, -121.9170], ['Cannery Row', 36.6165, -121.9019], ['Carmel-by-the-Sea', 36.5552, -121.9233], ['Seaside', 36.6111, -121.8516], ['Monterey Airport', 36.5870, -121.8429]],
+  'San Luis Obispo': [['Downtown SLO', 35.2828, -120.6596], ['Cal Poly', 35.3050, -120.6625], ['SLO Airport', 35.2368, -120.6424]],
+  'Santa Barbara': [['Stearns Wharf', 34.4084, -119.6853], ['State Street', 34.4208, -119.6982], ['Old Mission', 34.4381, -119.7133], ['UC Santa Barbara', 34.4140, -119.8489], ['Goleta', 34.4358, -119.8276]],
+  'Oxnard': [['Channel Islands Harbor', 34.1625, -119.2292], ['Downtown Oxnard', 34.1975, -119.1771], ['Port Hueneme', 34.1478, -119.1951], ['Oxnard Airport', 34.2008, -119.2072]],
+  'Santa Monica': [['Santa Monica Pier', 34.0094, -118.4973], ['Venice Beach', 33.9850, -118.4695], ['Marina del Rey', 33.9803, -118.4517], ['Santa Monica Airport', 34.0158, -118.4513], ['Pacific Palisades', 34.0480, -118.5255]],
+  'Long Beach': [['Downtown', 33.7683, -118.1956], ['Queen Mary', 33.7525, -118.1903], ['Belmont Shore', 33.7587, -118.1327], ['Long Beach Airport', 33.8177, -118.1516], ['Signal Hill', 33.8044, -118.1679]],
+  'Huntington Beach': [['HB Pier', 33.6559, -118.0010], ['Bolsa Chica', 33.6900, -118.0400], ['Central Park', 33.7035, -117.9760], ['Fountain Valley', 33.7092, -117.9537]],
+  'Oceanside': [['Oceanside Pier', 33.1937, -117.3835], ['Oceanside Harbor', 33.2073, -117.3948], ['Mission San Luis Rey', 33.2311, -117.3200]],
+  'San Diego': [['Downtown', 32.7157, -117.1611], ['Coronado', 32.6859, -117.1831], ['Ocean Beach', 32.7492, -117.2504], ['Mission Beach', 32.7700, -117.2530], ['La Jolla Cove', 32.8504, -117.2713], ['UC San Diego', 32.8801, -117.2340], ['Balboa Park', 32.7341, -117.1446], ['San Diego Airport', 32.7338, -117.1933]],
+};
+
 // Gray = no sun yet. Sunny areas deepen from light yellow to golden orange
 // according to how long sunlight has been present.
 const SUN_START = [255, 225, 138];
@@ -31,10 +47,17 @@ const NO_DATA = [238, 240, 244];
 const PLAY_RATE = 0.75;                                   // hours of morning per second while playing (6 AM to noon takes 8 s)
 const TIME_STEP = 0.25;                                   // slider step: 15 minutes
 
+// City zoom: how tight to go, and how long the fly-in takes (ms, clamped between the two).
+const MIN_ZOOM = 4, MAX_ZOOM = 12;
+const DETAIL_S = 2;                                       // screen px per cell in the sharp zoomed layer
+const CITY_PAD = 2.4;                                     // the city box fills about 1/2.4 of the view
+const ZOOM_MS = [900, 1700];
+
 const ICON_PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
 const ICON_CAL = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 const ICON_PREV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>';
+const ICON_BACK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>';
 const ICON_NEXT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>';
 
 function fmtTime(h) {
@@ -85,7 +108,7 @@ export function initFirstSun(root, data, opts = {}) {
   // ---------- state ----------
   // t = the time of morning shown by the slider (hours, e.g. 9.5 = 9:30 AM). It starts at noon so the
   // first thing a reader sees is the finished map.
-  const state = { mode: 'avg', thr: 0.5, day: opts.startDay ?? 13, t: hMax, hover: null, hoverCity: null, selectedCity: null, playing: false };
+  const state = { mode: 'avg', thr: 0.5, day: opts.startDay ?? 13, t: hMax, hover: null, hoverCity: null, selectedCity: null, zoomCity: null, animating: false, playing: false };
   let dayField = null;                                    // raw satellite frames for the chosen day
   let playRaf = 0;
 
@@ -196,7 +219,7 @@ export function initFirstSun(root, data, opts = {}) {
     fig.className = 'fs-panel';
     fig.innerHTML = `
       <figcaption><span class="fs-city">${view.name}</span><span class="fs-sub"></span></figcaption>
-      <div class="fs-canvas-wrap"><canvas class="fs-data"></canvas><canvas class="fs-hover"></canvas><div class="fs-tip" hidden></div></div>`;
+      <div class="fs-canvas-wrap"><canvas class="fs-data"></canvas><canvas class="fs-hover"></canvas><button type="button" class="fs-reset" hidden>${ICON_BACK}<span>All of California</span></button><div class="fs-tip" hidden></div></div>`;
     mapsEl.appendChild(fig);
     const canvas = fig.querySelector('.fs-data'), hover = fig.querySelector('.fs-hover');
     for (const c of [canvas, hover]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.aspectRatio = `${W} / ${H}`; }
@@ -258,15 +281,8 @@ export function initFirstSun(root, data, opts = {}) {
       // two index spaces can count unrelated cells and inflate every share.
     }
 
-    // Draw the California outline and the exact city measurement boxes from Part 1.
-    const staticLayer = document.createElement('canvas'); staticLayer.width = canvas.width; staticLayer.height = canvas.height;
-    {
-      const sctx = staticLayer.getContext('2d'); sctx.scale(dpr, dpr);
-      if (opts.basemap) {
-        sctx.beginPath(); d3.geoPath(projection, sctx)(opts.basemap);
-        sctx.strokeStyle = 'rgba(16,20,32,.85)'; sctx.lineWidth = 1.1; sctx.stroke();
-      }
-    }
+    // The California outline is kept as a vector path so it stays crisp while zooming.
+    const coastPath = opts.basemap ? new Path2D(d3.geoPath(projection)(opts.basemap) || '') : null;
 
     const fieldCanvas = document.createElement('canvas'); fieldCanvas.width = fw; fieldCanvas.height = fh;
     const fctx = fieldCanvas.getContext('2d');
@@ -275,7 +291,7 @@ export function initFirstSun(root, data, opts = {}) {
     const pn = {
       view, W, H, fw, fh, n, projection, canvas, ctx, hover, hctx, i0, j0, tx, ty, ok, land,
       cityCells: Object.fromEntries(COASTAL_PLACES.map(p => [p.name, Int32Array.from(cityCells[p.name])])),
-      cityBounds, staticLayer, fieldCanvas, fctx, imgData, px32: new Uint32Array(imgData.data.buffer),
+      cityBounds, coastPath, view: { cx: W / 2, cy: H / 2, z: 1 }, fieldCanvas, fctx, imgData, px32: new Uint32Array(imgData.data.buffer),
       vals: new Float32Array(n), cityTimes: {},
       tip: fig.querySelector('.fs-tip'), avgR: null, dayR: null,
     };
@@ -296,11 +312,11 @@ export function initFirstSun(root, data, opts = {}) {
       let nearest = null, best = Infinity;
       for (const place of COASTAL_PLACES) {
         const b = pn.cityBounds[place.name];
-        const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+        const [cx, cy] = toScreen(pn, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
         const dist = Math.hypot(x - cx, y - cy);
         if (dist < best) { best = dist; nearest = place.name; }
       }
-      if (nearest && best < 24) selectCity(nearest);
+      if (nearest && best < 24) zoomToCity(nearest);
     });
     pn.takePending = () => { const p = pending; pending = null; return p; };
     return pn;
@@ -409,22 +425,27 @@ export function initFirstSun(root, data, opts = {}) {
   // ---------- render ----------
   // Data changed (mode or day): recompute each map cell's estimated first-sun time.
   function renderPanel(pn) {
-    const { rs, thr } = currentFields(pn);
-    const { n, vals, ok } = pn;
-    for (let k = 0; k < n; k++) {
-      if (!ok[k]) { vals[k] = NaN; continue; }
-      const v = firstSun(rs, thr, k);
-      vals[k] = v;
-    }
-
+    computeVals(pn);
+    if (pn.detail) computeVals(pn.detail);
     colorize(pn);
     renderCityChart(pn);
   }
 
-  // Time slider moved: map pixels and city shares update from the same first-sun estimates.
+  // First-sun time for every cell of a layer (the base map, or the sharp layer built after a zoom).
+  function computeVals(layer) {
+    const { rs, thr } = currentFields(layer);
+    const { n, vals, ok } = layer;
+    for (let k = 0; k < n; k++) vals[k] = ok[k] ? firstSun(rs, thr, k) : NaN;
+  }
+
+  // Time slider moved: recolor the layer(s) and repaint.
   function colorize(pn) {
-    const { raw, thr } = currentFields(pn);
-    const { n, vals, px32, ok } = pn, t = state.t + 1e-9;
+    paintField(pn);
+    if (pn.detail) paintField(pn.detail);
+    paintPanel(pn);
+  }
+  function paintField(layer) {
+    const { n, vals, px32, ok } = layer, t = state.t + 1e-9;
     for (let k = 0; k < n; k++) {
       if (!ok[k]) { px32[k] = C_NO_DATA; continue; }
       const v = vals[k];
@@ -441,40 +462,135 @@ export function initFirstSun(root, data, opts = {}) {
         px32[k] = (255 << 24 | b << 16 | g << 8 | r) >>> 0;
       }
     }
-    pn.fctx.putImageData(pn.imgData, 0, 0);
-
-    paintPanel(pn);
-
+    layer.fctx.putImageData(layer.imgData, 0, 0);
   }
   function colorizeAll() {
     panels.forEach(colorize);
     if (state.hover) showTipAtHover();
   }
 
-  // Repaints the map layer: colors, hour lines already reached, cached coastline.
+  // ---------- view transform (zoom) ----------
+  // view = { cx, cy, z }: the map point at the center of the canvas and the zoom factor.
+  function viewXf(pn) {
+    const { cx, cy, z } = pn.view;
+    return { z, tx: pn.W / 2 - z * cx, ty: pn.H / 2 - z * cy };
+  }
+  function toScreen(pn, x, y) { const v = viewXf(pn); return [x * v.z + v.tx, y * v.z + v.ty]; }
+  function toMap(pn, x, y) { const v = viewXf(pn); return [(x - v.tx) / v.z, (y - v.ty) / v.z]; }
+
+  // Repaints the map: colors (base layer, or the sharp layer once a zoom has settled), then vectors.
   function paintPanel(pn) {
     const { ctx, W, H, fw, fh } = pn;
+    const { z, tx, ty } = viewXf(pn), det = pn.detail;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(pn.fieldCanvas, 0, 0, fw, fh, 0, 0, fw * S, fh * S);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(pn.staticLayer, 0, 0);
+    if (!det || det.alpha < 1) {
+      ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * tx, dpr * ty);
+      ctx.drawImage(pn.fieldCanvas, 0, 0, fw, fh, 0, 0, fw * S, fh * S);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    if (det && det.alpha > 0) {                          // built for exactly this view, so no transform
+      ctx.globalAlpha = det.alpha;
+      ctx.drawImage(det.fieldCanvas, 0, 0, det.fw, det.fh, 0, 0, det.fw * det.Sd, det.fh * det.Sd);
+      ctx.globalAlpha = 1;
+    }
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * tx, dpr * ty);
+    const cd = pn.coastDetail, f = Math.max(0, Math.min(1, (z - 1.6) / 1.4));   // 0 at full view, 1 once zoomed
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(16,20,32,.85)';
+    if (cd && f > 0) {                                   // gently tint open water so land reads as land
+      ctx.globalAlpha = 0.7 * f; ctx.fillStyle = '#bcd6ea'; ctx.fill(cd.water, 'evenodd');
+    }
+    if (pn.coastPath && (!cd || f < 1)) {                // overview outline fades out as the detailed one fades in
+      ctx.globalAlpha = cd ? 1 - f : 1; ctx.lineWidth = 1.1 / z; ctx.stroke(pn.coastPath);
+    }
+    if (cd && f > 0) {
+      ctx.globalAlpha = f; ctx.lineWidth = 1.3 / z; ctx.stroke(cd.coast);
+      ctx.setLineDash([7 / z, 4 / z]); ctx.lineWidth = 1 / z; ctx.stroke(cd.border); ctx.setLineDash([]);
+    }
+    ctx.globalAlpha = 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // ---------- sharper data layer + finer coastline for the zoomed view ----------
+  // The base layer is sampled at 2 px per cell for the whole state, so zooming in only magnifies it.
+  // Once a zoom settles, rebuild the cells for just this view (same bilinear sampling, same first-sun
+  // rule) so the sun boundary is a crisp edge instead of a smear.
+  function makeSampler(projection, W, H, Sd) {
+    const fw = Math.ceil(W / Sd), fh = Math.ceil(H / Sd), n = fw * fh;
+    const i0 = new Int32Array(n), j0 = new Int32Array(n), tx = new Float32Array(n), ty = new Float32Array(n), ok = new Uint8Array(n);
+    for (let sy = 0; sy < fh; sy++) for (let sx = 0; sx < fw; sx++) {
+      const k = sy * fw + sx;
+      const [lon, lat] = projection.invert([(sx + 0.5) * Sd, (sy + 0.5) * Sd]);
+      const gx = (lon - grid.lon0) / grid.dlon - 0.5, gy = (lat - grid.lat0) / grid.dlat - 0.5;
+      const ii = Math.floor(gy), jj = Math.floor(gx);
+      if (ii < 0 || jj < 0 || ii >= grid.nLat - 1 || jj >= grid.nLon - 1) continue;
+      i0[k] = ii; j0[k] = jj; tx[k] = gx - jj; ty[k] = gy - ii; ok[k] = 1;
+    }
+    return { fw, fh, n, i0, j0, tx, ty, ok };
+  }
+  function buildDetail(pn) {
+    const base = pn.projection, { z, tx, ty } = viewXf(pn), [bx, by] = base.translate();
+    // Same Mercator, scaled and shifted to match what is on screen right now.
+    const proj = d3.geoMercator().center(base.center()).rotate(base.rotate())
+      .scale(base.scale() * z).translate([bx * z + tx, by * z + ty]);
+    const samp = makeSampler(proj, pn.W, pn.H, DETAIL_S);
+    const c = document.createElement('canvas'); c.width = samp.fw; c.height = samp.fh;
+    const fctx = c.getContext('2d'), imgData = fctx.createImageData(samp.fw, samp.fh);
+    const det = {
+      ...samp, Sd: DETAIL_S, fieldCanvas: c, fctx, imgData, px32: new Uint32Array(imgData.data.buffer),
+      vals: new Float32Array(samp.n), avgR: resampleAll(avg, samp), dayR: dayField ? resampleAll(dayField, samp) : null, alpha: 0,
+    };
+    computeVals(det); paintField(det);
+    return det;
+  }
+  function addDetail(pn) {
+    if (!state.zoomCity) return;
+    const det = pn.detail = buildDetail(pn);
+    const t0 = performance.now(), dur = reduceMotion ? 0 : 350;
+    const fade = now => {
+      if (pn.detail !== det) return;                      // a new flight started; drop this layer
+      det.alpha = dur ? Math.min(1, (now - t0) / dur) : 1;
+      paintPanel(pn);
+      if (det.alpha < 1) requestAnimationFrame(fade);
+    };
+    requestAnimationFrame(fade);
+  }
+
+  // Finer coastline (land polygons, shoreline, Mexico border) supplied by the page; see opts.coastDetail.
+  function setCoastDetail(pn, geo) {
+    const path = (rings, closed) => {
+      const p = new Path2D();
+      for (const ring of rings) {
+        ring.forEach((c, i) => { const [x, y] = pn.projection(c); if (i) p.lineTo(x, y); else p.moveTo(x, y); });
+        if (closed) p.closePath();
+      }
+      return p;
+    };
+    const land = path(geo.land.coordinates.flat(), true);
+    const water = new Path2D(); water.rect(-5000, -5000, 10000, 10000); water.addPath(land);
+    pn.coastDetail = {
+      water, coast: path(geo.coast.coordinates, false), border: path([geo.border.coordinates], false),
+    };
+    paintPanel(pn);
   }
 
   // City selection and pointer hover share a transparent overlay. The cloud
   // raster itself is not redrawn when someone explores the comparison chart.
   function drawRing(h) {
-    const pn = panels[0], hctx = pn.hctx;
+    const pn = panels[0], hctx = pn.hctx, v = viewXf(pn);
+    const sp = (x, y) => [x * v.z + v.tx, y * v.z + v.ty];
     hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     hctx.clearRect(0, 0, pn.W, pn.H);
     const active = state.hoverCity || state.selectedCity;
+    const zoomedIn = v.z > 2;
     // Numbered markers connect the geographic overview to the ranked city plot.
     COASTAL_PLACES.forEach((place, index) => {
       const b = pn.cityBounds[place.name];
-      const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+      const [cx, cy] = sp((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+      if (cx < -12 || cx > pn.W + 12 || cy < -12 || cy > pn.H + 12) return;
       const isActive = active === place.name;
+      if (zoomedIn && state.zoomCity === place.name) return;   // the outline and label replace the dot
       hctx.beginPath(); hctx.arc(cx, cy, isActive ? 9 : 7, 0, Math.PI * 2);
       hctx.fillStyle = isActive ? '#6f4b91' : '#fff'; hctx.fill();
       hctx.strokeStyle = isActive ? '#fff' : '#34404a'; hctx.lineWidth = isActive ? 2 : 1.5; hctx.stroke();
@@ -485,36 +601,141 @@ export function initFirstSun(root, data, opts = {}) {
     });
     if (active && pn.cityBounds[active]) {
       const b = pn.cityBounds[active];
+      const [ax, ay] = sp(b.x0, b.y0), [bx, by] = sp(b.x1, b.y1);
+      const rx = Math.min(ax, bx) - 3, ry = Math.min(ay, by) - 3;
+      const rw = Math.abs(bx - ax) + 6, rh = Math.abs(by - ay) + 6;
       hctx.fillStyle = 'rgba(111, 75, 145, .14)';
-      hctx.fillRect(b.x0 - 3, b.y0 - 3, b.x1 - b.x0 + 6, b.y1 - b.y0 + 6);
+      hctx.fillRect(rx, ry, rw, rh);
       hctx.setLineDash([5, 3]);
       hctx.strokeStyle = '#6f4b91'; hctx.lineWidth = 2.5;
-      hctx.strokeRect(b.x0 - 3, b.y0 - 3, b.x1 - b.x0 + 6, b.y1 - b.y0 + 6);
+      hctx.strokeRect(rx, ry, rw, rh);
       hctx.setLineDash([]);
-      const index = COASTAL_PLACES.findIndex(p => p.name === active);
-      const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
-      hctx.beginPath(); hctx.arc(cx, cy, 9, 0, Math.PI * 2);
-      hctx.fillStyle = '#6f4b91'; hctx.fill(); hctx.strokeStyle = '#fff'; hctx.lineWidth = 2; hctx.stroke();
-      hctx.fillStyle = '#fff'; hctx.font = '700 8px system-ui, sans-serif';
-      hctx.textAlign = 'center'; hctx.textBaseline = 'middle'; hctx.fillText(String(index + 1), cx, cy + .3);
+      if (zoomedIn && state.zoomCity === active) {              // name tag on the measurement box
+        const label = `${COASTAL_PLACES.findIndex(p => p.name === active) + 1}. ${active}`;
+        hctx.font = '700 12px system-ui, sans-serif';
+        const tw = hctx.measureText(label).width + 16;
+        const lx = Math.max(4, Math.min(rx, pn.W - tw - 4));
+        const ly = ry - 26 < 4 ? ry + 4 : ry - 26;
+        hctx.fillStyle = '#6f4b91'; hctx.fillRect(lx, ly, tw, 22);
+        hctx.fillStyle = '#fff'; hctx.textAlign = 'left'; hctx.textBaseline = 'middle';
+        hctx.fillText(label, lx + 8, ly + 11.5);
+      }
     }
+    drawSpots(hctx, pn, sp, v);
     if (h && h.pn === pn) {
       hctx.beginPath(); hctx.arc(h.x, h.y, 6, 0, Math.PI * 2);
       hctx.strokeStyle = '#fff'; hctx.lineWidth = 3.5; hctx.stroke();
       hctx.strokeStyle = '#101420'; hctx.lineWidth = 1.5; hctx.stroke();
     }
   }
+  // Labeled neighborhood / landmark dots, fading in as the map zooms. Labels that would collide are skipped
+  // (the zoomed city's own spots win), but the dot stays hoverable.
+  const spotAlpha = z => Math.max(0, Math.min(1, (z - 2.5) / 1.5));
+  function spotList(pn) {
+    return pn.spots || (pn.spots = Object.entries(LOCAL_SPOTS).flatMap(([city, list]) =>
+      list.map(([name, lat, lon]) => { const [x, y] = pn.projection([lon, lat]); return { city, name, x, y }; })));
+  }
+  function drawSpots(hctx, pn, sp, v) {
+    const a = spotAlpha(v.z); if (a <= 0) return;
+    hctx.save(); hctx.globalAlpha = a;
+    hctx.font = '600 11px system-ui, sans-serif'; hctx.textBaseline = 'middle'; hctx.lineJoin = 'round';
+    const placed = [];
+    const list = spotList(pn).slice().sort((p, q) => (q.city === state.zoomCity) - (p.city === state.zoomCity));
+    for (const s of list) {
+      const [x, y] = sp(s.x, s.y);
+      if (x < 8 || x > pn.W - 8 || y < 8 || y > pn.H - 8) continue;
+      const tw = hctx.measureText(s.name).width;
+      const onRight = x + 10 + tw < pn.W - 4;
+      const box = onRight ? [x + 6, y - 8, tw + 6, 16] : [x - 12 - tw, y - 8, tw + 6, 16];
+      const clash = placed.some(r => box[0] < r[0] + r[2] && box[0] + box[2] > r[0] && box[1] < r[1] + r[3] && box[1] + box[3] > r[1]);
+      hctx.beginPath(); hctx.arc(x, y, 3.5, 0, Math.PI * 2);
+      hctx.fillStyle = '#26323b'; hctx.fill(); hctx.strokeStyle = '#fff'; hctx.lineWidth = 1.5; hctx.stroke();
+      if (clash) continue;
+      placed.push(box);
+      hctx.textAlign = onRight ? 'left' : 'right';
+      const tx0 = onRight ? x + 9 : x - 9;
+      hctx.strokeStyle = 'rgba(255,255,255,.92)'; hctx.lineWidth = 3.5; hctx.strokeText(s.name, tx0, y + .5);
+      hctx.fillStyle = '#26323b'; hctx.fillText(s.name, tx0, y + .5);
+    }
+    hctx.restore();
+  }
+  function spotAt(pn, sx, sy) {
+    if (spotAlpha(pn.view.z) < 0.6) return null;
+    let best = null, bd = 10;
+    for (const s of spotList(pn)) {
+      const [x, y] = toScreen(pn, s.x, s.y), d = Math.hypot(sx - x, sy - y);
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best;
+  }
   function highlightCity(city) {
     state.hoverCity = city;
     drawRing(state.hover && state.hover.pn === panels[0] ? state.hover : null);
   }
+
+  // Chart rows: select / deselect a city. If the map is already zoomed, it follows the selection.
   function selectCity(city) {
+    if (state.zoomCity) {
+      if (state.selectedCity === city) resetZoom(); else zoomToCity(city);
+      return;
+    }
     state.selectedCity = state.selectedCity === city ? null : city;
     state.hoverCity = null;
     drawRing(state.hover && state.hover.pn === panels[0] ? state.hover : null);
     renderCityChart(panels[0]);
   }
-  function showTip(pn, k, cx, cy) {
+
+  // ---------- smooth zoom ----------
+  // d3.interpolateZoom glides along a "fly" path: when the target is far away it pulls back a little
+  // before zooming in, which reads as one continuous camera move.
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let zoomRaf = 0;
+  function flyTo(target, onDone) {
+    const pn = panels[0], v = pn.view;
+    cancelAnimationFrame(zoomRaf);
+    pn.detail = null;
+    const interp = d3.interpolateZoom([v.cx, v.cy, pn.W / v.z], [target.cx, target.cy, pn.W / target.z]);
+    const dur = reduceMotion ? 0 : Math.max(ZOOM_MS[0], Math.min(ZOOM_MS[1], interp.duration));
+    const t0 = performance.now();
+    state.animating = true;
+    const step = now => {
+      const p = dur ? Math.min(1, (now - t0) / dur) : 1;
+      const [cx, cy, w] = interp(d3.easeCubicInOut(p));
+      v.cx = cx; v.cy = cy; v.z = pn.W / w;
+      paintPanel(pn); drawRing(null);
+      if (p < 1) zoomRaf = requestAnimationFrame(step);
+      else { state.animating = false; onDone?.(); }
+    };
+    zoomRaf = requestAnimationFrame(step);
+  }
+  function clearHover() {
+    state.hover = null;
+    for (const pn of panels) pn.tip.hidden = true;
+  }
+  function updateZoomUI() {
+    const pn = panels[0], fig = pn.canvas.closest('.fs-panel');
+    fig.querySelector('.fs-reset').hidden = !state.zoomCity;
+    fig.querySelector('.fs-city').textContent = state.zoomCity || pn.view0Name;
+    fig.querySelector('.fs-sub').textContent = state.zoomCity ? 'Dashed box = measurement area' : '';
+  }
+  function zoomToCity(city) {
+    const pn = panels[0], b = pn.cityBounds[city];
+    if (!b || (state.zoomCity === city && state.selectedCity === city)) return;
+    const bw = Math.abs(b.x1 - b.x0), bh = Math.abs(b.y1 - b.y0);
+    const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pn.W / (bw * CITY_PAD), pn.H / (bh * CITY_PAD)));
+    state.zoomCity = city; state.selectedCity = city; state.hoverCity = null;
+    clearHover(); updateZoomUI(); renderCityChart(pn);
+    flyTo({ cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, z }, () => addDetail(pn));
+  }
+  function resetZoom() {
+    if (!state.zoomCity) return;
+    const pn = panels[0];
+    state.zoomCity = null; state.hoverCity = null;
+    clearHover(); updateZoomUI();
+    flyTo({ cx: pn.W / 2, cy: pn.H / 2, z: 1 });
+  }
+
+  function showTip(pn, k, cx, cy, label) {
     const v = pn.vals[k], t = state.t + 1e-9;
     pn.tip.hidden = false;
     const status = v !== v
@@ -524,7 +745,7 @@ export function initFirstSun(root, data, opts = {}) {
         : v <= t
           ? `Estimated first sun: ${fmtCityTime(v, hMin)} · ${fmtDur((t - v) * 60)} elapsed`
           : `Estimated first sun: ${fmtCityTime(v, hMin)}`;
-    pn.tip.textContent = status + (pn.land[k] ? '' : ' · open water');
+    pn.tip.textContent = (label ? `${label} · ` : '') + status + (pn.land[k] ? '' : ' · open water');
     const wrap = pn.tip.parentElement;
     const tipW = Math.min(250, wrap.clientWidth - 12);
     pn.tip.style.maxWidth = `${tipW}px`;
@@ -541,7 +762,7 @@ export function initFirstSun(root, data, opts = {}) {
   }
   function showTipAtHover() {                                   // refresh the tooltip text when time or data changes under a still pointer
     const h = state.hover; if (!h) return;
-    showTip(h.pn, h.k, h.x * (h.pn.canvas.clientWidth / h.pn.W), h.y * (h.pn.canvas.clientHeight / h.pn.H));
+    showTip(h.pn, h.k, h.x * (h.pn.canvas.clientWidth / h.pn.W), h.y * (h.pn.canvas.clientHeight / h.pn.H), h.spot?.name);
   }
 
   function drawLegend() {
@@ -865,12 +1086,19 @@ export function initFirstSun(root, data, opts = {}) {
       hoverQueued = false;
       for (const pn of panels) {
         const p = pn.takePending(); if (!p) continue;
+        if (state.animating) continue;
         const x = p.cx * (pn.W / p.rw), y = p.cy * (pn.H / p.rh);
-        const k = Math.floor(y / S) * pn.fw + Math.floor(x / S);
-        if (!(k >= 0 && k < pn.n) || !pn.ok[k]) continue;
+        const [mx, my] = toMap(pn, x, y);                  // screen point -> map point under the zoom
+        const spot = spotAt(pn, x, y);                      // snap to a labeled spot when the pointer is on one
+        const [qx, qy] = spot ? [spot.x, spot.y] : [mx, my];
+        const col = Math.floor(qx / S), row = Math.floor(qy / S);
+        if (col < 0 || row < 0 || col >= pn.fw || row >= pn.fh) continue;
+        const k = row * pn.fw + col;
+        if (!pn.ok[k]) continue;
         const changed = !state.hover || state.hover.pn !== pn || state.hover.k !== k;
-        state.hover = { pn, k, x, y };
-        drawRing(state.hover); showTip(pn, k, p.cx, p.cy);
+        const [hx, hy] = spot ? toScreen(pn, spot.x, spot.y) : [x, y];
+        state.hover = { pn, k, x: hx, y: hy, spot };
+        drawRing(state.hover); showTip(pn, k, hx * (p.rw / pn.W), hy * (p.rh / pn.H), spot?.name);
 
       }
     });
@@ -883,7 +1111,10 @@ export function initFirstSun(root, data, opts = {}) {
       for (let p = 0; p < nPix; p++) o[p] = f[p] === 255 ? NaN : f[p];
       return o;
     });
-    for (const pn of panels) pn.dayR = resampleAll(dayField, pn);
+    for (const pn of panels) {
+      pn.dayR = resampleAll(dayField, pn);
+      if (pn.detail) pn.detail.dayR = resampleAll(dayField, pn.detail);
+    }
   }
   // day changes re-decode 12 satellite frames, so quick clicks only do the work for the latest day
   let dayQueued = false;
@@ -967,6 +1198,20 @@ export function initFirstSun(root, data, opts = {}) {
     if (Number.isFinite(d)) goDay(d);
   });
 
+  panels[0].view0Name = VIEWS[0].name;
+  panels[0].canvas.closest('.fs-panel').querySelector('.fs-reset').addEventListener('click', resetZoom);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.zoomCity) resetZoom(); });
+
+  // Finer coastline. By default this looks for first-sun-coast.json in the same folder as this file, so
+  // nothing needs to be passed in. To override: opts.coastDetail (parsed JSON) or opts.coastDetailUrl.
+  let coastUrl = opts.coastDetailUrl;
+  if (!coastUrl) { try { coastUrl = new URL('first-sun-coast.json', import.meta.url).href; } catch (e) { /* not an ES module */ } }
+  if (opts.coastDetail) setCoastDetail(panels[0], opts.coastDetail);
+  else if (coastUrl) {
+    fetch(coastUrl).then(r => { if (!r.ok) throw new Error(`${r.status} for ${coastUrl}`); return r.json(); }).then(g => setCoastDetail(panels[0], g))
+      .catch(err => console.warn('First-sun: could not load the detailed coastline; using the overview outline.', err));
+  }
+
   drawLegend();
   panels.forEach(renderPanel);
   writeTakeaway();
@@ -976,5 +1221,7 @@ export function initFirstSun(root, data, opts = {}) {
   return {
     showDay(d) { goDay(d); },
     setTime,
+    zoomToCity,
+    resetZoom,
   };
 }
