@@ -979,16 +979,18 @@
 
     header.hero {
       max-width: none;
+      width: 100%;
       padding: 88px 24px 76px;
       color: #fffaf0;
       background: radial-gradient(ellipse at 85% 12%, #eac48b55, transparent 40%),
         linear-gradient(165deg, #203e55 0%, #466b80 56%, #7897a5 100%);
       position: relative;
     }
-    header.hero h1 { max-width: 680px; margin: 0 auto 22px; font-size: clamp(40px, 7vw, 70px); }
+    header.hero h1 { max-width: 900px; margin: 0 auto 22px; font-size: clamp(40px, 7vw, 70px); }
     header.hero .kicker { color: #ffe0aa; letter-spacing: .15em; }
-    header.hero .dek { max-width: 648px; margin: 0 auto 24px; color: #f2f5f5; }
+    header.hero .dek { max-width: 900px; margin: 0 auto 24px; color: #f2f5f5; }
     header.hero .byline, header.hero .byline b { color: #f0f4f5; }
+    header.hero .byline { max-width: 900px; margin-inline: auto; }
     .chapter-nav { background: #fff; border-bottom: 1px solid var(--rule); }
     .chapter-nav .prose { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; padding-top: 14px; padding-bottom: 14px; }
     .chapter-nav a { font: 700 12px/1.5 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
@@ -1037,6 +1039,7 @@
         margin-top: 52px;
       }
     }
+
   </style>
 </head>
 
@@ -1422,7 +1425,8 @@
 
   <footer class="prose">
     Data: NOAA GOES-18 ABI Level-2 Clear Sky Mask (ABI-L2-ACMC), June 2025.<br>
-    Source Code: <a href=https://github.com/RishikaS7/DSC106-FinalProj>GitHub</a>
+    Source Code: <a href=https://github.com/RishikaS7/DSC106-FinalProj>GitHub</a><br>
+    Demo Video: <a href=https://youtu.be/pbgHDstcSNM>YouTube Link</a>
   </footer>
 
   <div class="tooltip" id="tip"></div>
