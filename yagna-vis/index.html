@@ -43,8 +43,8 @@ rect.bar{cursor:pointer}
 
 /* legend */
 .key{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:4px 0 8px}
-.gradient{height:12px;width:170px;border-radius:5px;background:linear-gradient(to right,#f4eaae,#f2d0b9,#c49bcf,#8c95c5,#6a73b2)}
-.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;background:repeating-linear-gradient(135deg,#fff 0 3px,#6a73b2 3px 4px);border:1px solid #6a73b2;margin-left:10px}
+.gradient{height:12px;width:170px;border-radius:5px;background:linear-gradient(to right in srgb,#f5dca5 0%,#e9a867 35%,#d58eb5 50%,#80b4df 65%,#326c9c 100%)}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;background:repeating-linear-gradient(135deg,#fff 0 3px,#326c9c 3px 4px);border:1px solid #326c9c;margin-left:10px}
 
 /* chart */
 .viz{width:100%;height:auto;display:block}
@@ -133,7 +133,7 @@ body.embedded .card{width:100%;padding:18px;border-color:#dbe3e5;border-radius:1
 
 <script>
 const HOURS=d3.range(24);
-const color=d3.scaleLinear().domain([0,25,50,75,100]).range(['#f4eaae', '#f2d0b9', '#c49bcf', '#8c95c5', '#6a73b2']).clamp(true);
+const color=d3.scaleLinear().domain([0,35,50,65,100]).range(['#f5dca5','#e9a867','#d58eb5','#80b4df','#326c9c']).clamp(true);
 const tip=d3.select('#tip'), isNum=Number.isFinite;
 const hourLabel=h=>`${h%12||12} ${h<12?'AM':'PM'}`;
 const fmtDay=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
@@ -215,7 +215,7 @@ function setHour(i){
  recolor();
 }
 function recolor(){const h=HOURS[state.index];d3.selectAll('rect.tile').attr('fill',d=>{const v=value.get(key(d.city,d.date,h));return isNum(v)?color(v):'url(#missing-cloud)'});}
-function draw(){hideTip();const svg=d3.select('#calendar');svg.selectAll('*').remove();const pattern=svg.append('defs').append('pattern').attr('id','missing-cloud').attr('patternUnits','userSpaceOnUse').attr('width',6).attr('height',6);pattern.append('rect').attr('width',6).attr('height',6).attr('fill','#fff');pattern.append('path').attr('d','M-1 1L1 -1 M0 6L6 0 M5 7L7 5').attr('stroke','#6a73b2').attr('stroke-width',1);const cities=cityNames.filter(c=>state.cities.has(c));const ds=dates;const W=640, left=130, right=24, top=30, step=(W-left-right)/ds.length, H=top+step*Math.max(1,cities.length)+12;svg.attr('viewBox',`0 0 ${W} ${H}`);
+function draw(){hideTip();const svg=d3.select('#calendar');svg.selectAll('*').remove();const pattern=svg.append('defs').append('pattern').attr('id','missing-cloud').attr('patternUnits','userSpaceOnUse').attr('width',6).attr('height',6);pattern.append('rect').attr('width',6).attr('height',6).attr('fill','#fff');pattern.append('path').attr('d','M-1 1L1 -1 M0 6L6 0 M5 7L7 5').attr('stroke','#326c9c').attr('stroke-width',1);const cities=cityNames.filter(c=>state.cities.has(c));const ds=dates;const W=640, left=130, right=24, top=30, step=(W-left-right)/ds.length, H=top+step*Math.max(1,cities.length)+12;svg.attr('viewBox',`0 0 ${W} ${H}`);
  if(!cities.length){svg.append('text').attr('x',20).attr('y',35).text('Choose at least one city.');return}
  svg.append('text').attr('x',12).attr('y',30).attr('font-size',10).attr('fill','#65748a').text('N');
  if(cities.length>1){svg.append('line').attr('x1',16).attr('x2',16).attr('y1',40).attr('y2',H-22).attr('stroke','#a0adba');svg.append('path').attr('d',`M12 ${H-27} L16 ${H-22} L20 ${H-27}`).attr('fill','none').attr('stroke','#a0adba');svg.append('text').attr('x',12).attr('y',H-8).attr('font-size',10).attr('fill','#65748a').text('S');}
